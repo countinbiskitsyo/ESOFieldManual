@@ -84,6 +84,8 @@ header.top{ position:sticky; top:env(safe-area-inset-top,0px); z-index:9; backgr
 .brand b{ font-family:"Alegreya SC",Georgia,serif; font-size:1.25rem }
 .bar .spacer{ flex:1 }
 .bar select{ background:var(--surface2); border:1px solid var(--line); border-radius:8px; padding:.3rem .5rem; font-size:.9rem }
+.zonebox{ display:flex; align-items:center; gap:.4rem; margin-left:.6rem; font-size:.9rem; color:var(--muted) }
+.zonebox select{ font-weight:700; color:var(--ink); background:var(--surface2); border:2px solid var(--zc,var(--accent)); border-radius:10px; padding:.32rem .55rem; font-size:.98rem; max-width:16rem }
 nav.tabs{ display:flex; gap:.25rem; overflow-x:auto; padding:0 1rem .45rem; max-width:1240px; margin:0 auto; scrollbar-width:thin }
 nav.tabs .grp{ display:flex; gap:.25rem; padding-right:.6rem; margin-right:.4rem; border-right:1px solid var(--line) }
 nav.tabs .grp:last-child{ border-right:0 }
@@ -176,13 +178,14 @@ tr.worthrow td{ background:color-mix(in srgb,var(--ok) 10%,transparent) }
 
 .toast{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 1rem); transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:.55rem .9rem; border-radius:10px; z-index:20; display:none }
 footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted); font-size:.85rem }
-@media (max-width:640px){ .bar label[for=theme]{ display:none } .brand b{ font-size:1.05rem } .bar select{ max-width:9.5rem } main{ padding:1rem .7rem 4rem } .bar{ padding:.5rem .7rem } nav.tabs{ padding:0 .7rem .45rem } td.wide{ min-width:200px } }
+@media (max-width:640px){ .bar{ flex-wrap:wrap } .zonebox{ order:3; width:100%; margin:0 } .bar .zonebox select{ flex:1; max-width:none } .bar label[for=theme]{ display:none } .brand b{ font-size:1.05rem } .bar select{ max-width:9.5rem } main{ padding:1rem .7rem 4rem } .bar{ padding:.5rem .7rem } nav.tabs{ padding:0 .7rem .45rem } td.wide{ min-width:200px } }
 </style>
 </head>
 <body>
 <header class="top">
   <div class="bar">
     <a class="brand" href="#home"><span class="key" aria-hidden="true">🗝</span><b>ESO Field Manual</b></a>
+    <label class="zonebox" id="zonebox"><span>Zone</span><select id="hzone" aria-label="Current zone"></select></label>
     <span class="spacer"></span>
     <label class="small muted" for="theme">Theme</label>
     <select id="theme" aria-label="Colour theme">
@@ -269,6 +272,7 @@ function render(){
   host.innerHTML='<div class="view">'+(R[v]||R.home)()+'</div>';
   const app=host.firstElementChild;
   if(A[v]) A[v](app);
+  app.querySelectorAll('select.pick').forEach(fitPick);
   const cur=$('nav.tabs a[aria-current="page"]'); if(cur) cur.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 window.addEventListener('hashchange',()=>{ render(); window.scrollTo(0,0); });
@@ -317,8 +321,8 @@ R.home=()=>{
   DATA.zones.forEach(zz=>{ const ds=DATA.dig.filter(d=>d.zone===zz); if(!ds.length) return; const r=zoneMeta(zz)[0]; (groups[r]=groups[r]||[]).push([zz,ds.filter(d=>chk(d.id)).length,ds.length]); });
   return `
   <section class="hero zone-${alClass(reg)}">
-    <p class="ask">Where are you stealing tonight?</p>
-    <h1 class="display" style="font-size:clamp(1.9rem,5vw,3rem)">${esc(z)}</h1>
+    <p class="ask">Where are you stealing tonight? Click the zone name to change it.</p>
+    <select class="pick" id="zonepick" aria-label="Zone">${zoneOptions(z)}</select>
     <div class="facts"><a class="btn" href="#zone">Open the ${esc(z)} guide</a><a class="btn ghost" href="#log">Log a find</a></div>
   </section>
   <div class="grid g2 section">
@@ -340,7 +344,8 @@ R.home=()=>{
       ${zs.map(([zz,d,t])=>`<a class="kpi" href="#zone" data-setzone="${esc(zz)}" style="text-decoration:none;color:inherit"><span class="label">${esc(zz)}</span><span class="num">${d}/${t}</span>${bar(d/t,'var(--zc)')}</a>`).join('')}</div></div>`).join('')}</div>
   </div>`;
 };
-document.addEventListener('click',e=>{ const a=e.target.closest('[data-setzone]'); if(a){ S.settings.zone=a.dataset.setzone; save(); } });
+A.home=app=>{ $('#zonepick',app).addEventListener('change',e=>setZone(e.target.value)); };
+document.addEventListener('click',e=>{ const a=e.target.closest('[data-setzone]'); if(a){ S.settings.zone=a.dataset.setzone; S.settings.logZone=a.dataset.setzone; save(); syncZone(); } });
 
 /* ---- Zone guide ---- */
 function zoneOptions(sel){
@@ -364,7 +369,7 @@ R.zone=()=>{
   const hubs={}; trs.forEach(t=>{ const k=t.settle+' – '+t.store; (hubs[k]=hubs[k]||[]).push(t); });
   return `
   <section class="hero zone-${alClass(reg)}">
-    <p class="ask">Zone guide – pick a zone</p>
+    <p class="ask">Zone guide – click the zone name to change it</p>
     <select class="pick" id="zonepick" aria-label="Zone">${zoneOptions(z)}</select>
     <div class="facts">
       <span class="chip al ${alClass(reg)}">${esc(reg)}</span><span class="chip src">${esc(content)}</span>
@@ -445,7 +450,7 @@ function zoneFindsHTML(){
    </tbody></table></div>`:`<p class="muted">None of your logged finds here clear the worth-it line yet.</p>`);
 }
 A.zone=app=>{
-  $('#zonepick',app).addEventListener('change',e=>{ S.settings.zone=e.target.value; save(); render(); });
+  $('#zonepick',app).addEventListener('change',e=>setZone(e.target.value));
   const upd=()=>{ $('#worthtable',app).innerHTML=worthHTML(); $('#zonefinds',app).innerHTML=zoneFindsHTML(); };
   $('#typical',app).addEventListener('input',e=>{ S.settings.typical=e.target.value; save(); upd(); });
   $('#threshold',app).addEventListener('input',e=>{ S.settings.threshold=e.target.value; save(); upd(); });
@@ -700,15 +705,22 @@ R.backup=()=>`<h2>Backup & sources</h2><p class="lede">Your ticks, notes and loo
 A.backup=app=>{
   $('#exp',app).addEventListener('click',()=>{ download('eso-field-manual-backup-'+today()+'.json',JSON.stringify(S,null,1)); toast('Backup downloaded.'); });
   $('#imp',app).addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
-    r.onload=()=>{ try{ const x=JSON.parse(r.result); if(!x||typeof x!=='object'||!x.checks) throw 0; localStorage.setItem(KEY,JSON.stringify(x)); S=load(); applyTheme(); render(); toast('Backup restored.'); }catch(err){ toast('That file isn’t a Field Manual backup.'); } };
+    r.onload=()=>{ try{ const x=JSON.parse(r.result); if(!x||typeof x!=='object'||!x.checks) throw 0; localStorage.setItem(KEY,JSON.stringify(x)); S=load(); applyTheme(); syncZone(); render(); toast('Backup restored.'); }catch(err){ toast('That file isn’t a Field Manual backup.'); } };
     r.readAsText(f); });
-  $('#wipe',app).addEventListener('click',()=>{ if(!confirm('Erase every tick, note and logged find on this device?')) return; S=blank(); save(); applyTheme(); render(); toast('Progress erased.'); });
+  $('#wipe',app).addEventListener('click',()=>{ if(!confirm('Erase every tick, note and logged find on this device?')) return; S=blank(); save(); applyTheme(); syncZone(); render(); toast('Progress erased.'); });
 };
 
 /* ---------------- Theme ---------------- */
+function fitPick(sel){ try{ const cs=getComputedStyle(sel); const c=fitPick.c||(fitPick.c=document.createElement('canvas')).getContext('2d');
+  c.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily; const w=c.measureText(sel.options[sel.selectedIndex].text).width;
+  sel.style.width=Math.ceil(w+parseFloat(cs.paddingRight)+12)+'px'; }catch(e){} }
+function setZone(z){ S.settings.zone=z; S.settings.logZone=z; save(); syncZone(); render(); }
+function syncZone(){ const z=S.settings.zone; const sel=$('#hzone'); sel.innerHTML=zoneOptions(z); sel.value=z;
+  $('#zonebox').className='zonebox zone-'+alClass(zoneMeta(z)[0]); }
+$('#hzone').addEventListener('change',e=>setZone(e.target.value));
 function applyTheme(){ const t=S.settings.theme; if(t) document.documentElement.setAttribute('data-theme',t); else document.documentElement.removeAttribute('data-theme'); $('#theme').value=t||''; }
 $('#theme').addEventListener('change',e=>{ S.settings.theme=e.target.value; save(); applyTheme(); });
-applyTheme(); render();
+applyTheme(); syncZone(); render();
 })();
 </script>
 </body>
