@@ -190,6 +190,11 @@ tr.worthrow td{ background:color-mix(in srgb,var(--ok) 10%,transparent) }
 .toast{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 1rem); transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:.55rem .9rem; border-radius:10px; z-index:20; display:none }
 li.tsk{ display:flex; gap:.5rem; align-items:flex-start; list-style:none; margin:.3rem 0 }
 ul.plain{ padding:0; margin:.4rem 0 0 }
+#app[data-ticks="off"] input[data-check], #app[data-ticks="off"] .tick{ display:none }
+.refcard{ display:block; text-decoration:none; color:inherit }
+.refcard:hover{ border-color:var(--accent) }
+.refcard h3{ font-size:1.05rem; margin-bottom:.3rem }
+nav.tabs .grp.track a{ font-size:.85rem }
 footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted); font-size:.85rem }
 @media (max-width:640px){ header.top{ position:static } .bar label[for=theme]{ display:none } .brand b{ font-size:1.05rem } .bar select{ max-width:9.5rem } main{ padding:1rem .7rem 4rem } .bar{ padding:.5rem .7rem } nav.tabs{ padding:0 .7rem .45rem } td.wide{ min-width:200px } }
 </style>
@@ -210,11 +215,11 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
     </select>
   </div>
   <nav class="tabs" aria-label="Sections">
-    <div class="grp plan"><a href="#home">Dashboard</a><a href="#zone">Zone guide</a><a href="#daily">Daily</a></div>
-    <div class="grp thief"><a href="#digs">Dig sites</a><a href="#kari">Kari’s list</a><a href="#pickpocket">Pickpocketing</a><a href="#refuges">Refuges</a><a href="#log">Loot log</a><a href="#values">Values</a></div>
-    <div class="grp ref"><a href="#build">Build guide</a><a href="#traders">Traders</a><a href="#storage">Storage</a><a href="#glyphs">Glyphs</a><a href="#icons">Map icons</a><a href="#tips">Tips</a><a href="#abilities">Abilities</a><a href="#archive">Archive</a></div>
-    <div class="grp backup"><a href="#backup">Backup</a></div>
-  </nav>
+    <div class="grp plan"><a href="#home">Home</a><a href="#zone">Zone guide</a></div>
+    <div class="grp thief"><a href="#pickpocket">Pickpocketing</a><a href="#values">Values</a><a href="#kari">Kari’s list</a><a href="#digs">Treasure maps</a><a href="#refuges">Refuges</a></div>
+    <div class="grp ref"><a href="#build">Build guide</a><a href="#storage">Storage</a><a href="#traders">Traders</a><a href="#tips">Tips</a><a href="#glyphs">Glyphs</a><a href="#icons">Map icons</a><a href="#abilities">Abilities</a><a href="#archive">Archive</a></div>
+    <div class="grp backup track"><a href="#progress">Progress</a><a href="#daily">Daily</a><a href="#log">Loot log</a><a href="#backup">Backup</a></div>
+      </nav>
 </header>
 <main id="app" tabindex="-1"></main>
 <footer>ESO Field Manual – fan-made, not affiliated with ZeniMax. Your progress is saved in this browser. Use Backup to keep a copy or move it to another device.</footer>
@@ -226,17 +231,19 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '1.2';
+const VERSION = '1.3';
 const CHANGELOG = [
+ ['1.3','27 Nov 2026',['Reference-first: Home opens on zone info, thief essentials and quick-reference cards','Trackers moved to their own group: Progress, Daily and Loot log','Tick boxes hidden on reference pages (turn them back on in Home → Preferences)','Dig sites renamed Treasure maps']],
  ['1.2','27 Nov 2026',['Zone picker and “worth it” settings now live on the Dashboard only','Bigger Dashboard: zone snapshot, next steps, today’s tasks, recent finds and storage total','New Charcoal (flat black) theme','Tabs wrap onto extra rows – no more sideways scrolling','10 more daily tasks (hide any you don’t want) and 12 more tips','Storage planner rechecked against Update 49 and rebuilt with a slot calculator','Map icons no longer have checkboxes','Version number in the header']],
  ['1.1','27 Nov 2026',['Zone dropdown added','Anvil Outlaws Refuge moved to Gold Coast']],
  ['1.0','27 Nov 2026',['First web version: Zone guide, worth-it flags, themes, loot log, backups']]];
-const VIEWS = ['home','zone','daily','digs','kari','pickpocket','refuges','log','values','build','traders','storage','glyphs','icons','tips','abilities','archive','backup'];
+const TRACKERS=['progress','daily','log'];
+const VIEWS = ['home','progress','zone','daily','digs','kari','pickpocket','refuges','log','values','build','traders','storage','glyphs','icons','tips','abilities','archive','backup'];
 
 /* ---------------- State ---------------- */
 function blank(){ return { checks:{}, notes:{}, daily:{date:'',done:{}}, custom:[], log:[], mules:[
   {name:'Bjorn Sandor',holds:'Miscellaneous',used:'',max:''},{name:'Cyndahl Duganis',holds:'Consumables',used:'',max:''},{name:'Thorn Fidelis',holds:'Materials (also launders mats)',used:'',max:''}],
-  containers:{}, hiddenDaily:{}, store:{bag:60,cap:0,bank:60,pets:0,guilds:0}, settings:{ theme:'', haggling:0, infamous:false, typical:15, threshold:300, zone:'Stonefalls',
+  containers:{}, hiddenDaily:{}, store:{bag:60,cap:0,bank:60,pets:0,guilds:0}, settings:{ theme:'', ticks:false, haggling:0, infamous:false, typical:15, threshold:300, zone:'Stonefalls',
   glyph:'Minor', gq:'Blue', ga:'Deconstruct', gn:10, logZone:'' } }; }
 let S;
 function load(){
@@ -295,6 +302,7 @@ function renderNow(){
   const v=current();
   document.querySelectorAll('nav.tabs a').forEach(a=>{ if(a.getAttribute('href')==='#'+v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const host=$('#app');
+  host.dataset.ticks=(TRACKERS.includes(v)||v==='storage'||S.settings.ticks)?'on':'off';
   host.innerHTML='<div class="view">'+(R[v]||R.home)()+'</div>';
   const app=host.firstElementChild;
   if(A[v]) A[v](app);
@@ -351,7 +359,7 @@ function storageNow(){ const s=S.store;
   const guild=500*(+s.guilds||0);
   return {main,mules,bank:+s.bank||60,housing,guild,total:main+mules+(+s.bank||60)+housing+guild}; }
 const FREE_MAX=200+7*200+240+360+2500;
-R.home=()=>{
+R.progress=()=>{
   const z=S.settings.zone; const [reg,content]=zoneMeta(z);
   const totalGold=S.log.reduce((a,e)=>a+entryTotal(e),0);
   const todayGold=S.log.filter(e=>e.date===today()).reduce((a,e)=>a+entryTotal(e),0);
@@ -368,28 +376,9 @@ R.home=()=>{
   const groups={};
   DATA.zones.forEach(zz=>{ const ds=DATA.dig.filter(d=>d.zone===zz); if(!ds.length) return; const r=zoneMeta(zz)[0]; (groups[r]=groups[r]||[]).push([zz,ds.filter(d=>chk(d.id)).length,ds.length]); });
   return `
-  <section class="hero zone-${alClass(reg)}">
-    <p class="ask">Where are you stealing tonight?</p>
-    <div class="zonesel"><select id="zonepick" aria-label="Zone">${zoneOptions(z)}</select><span class="chip al ${alClass(reg)}">${esc(reg)}</span><span class="chip src">${esc(content)}</span></div>
-    <div class="facts">
-      <span class="fact">Dig sites <b>${digs.filter(d=>chk(d.id)).length}/${digs.length}</b></span>
-      <span class="fact">Kari relic <b>${kari.length?(chk(kari[0].id+':placed')?'placed ✓':esc(kari[0].city)):'none here'}</b></span>
-      <span class="fact">Hotspots <b>${spots.length}</b></span>
-      <span class="fact">Fence <b>${refs.length?esc(refs.map(r=>r.city).join(', ')):'none here'}</b></span>
-      <span class="fact">Guild traders <b>${trs.length}</b></span>
-      <span class="fact">Your gold here <b>${fmt(byZone[z]||0)}</b></span>
-    </div>
-    <div class="facts"><a class="btn" href="#zone">Open the ${esc(z)} guide</a><a class="btn ghost" href="#log">Log a find</a></div>
-  </section>
+  <h2>Progress</h2><p class="lede">Your trackers in one place. Next steps are for <b>${esc(z)}</b> – change zone on <a href="#home">Home</a>.</p>
 
   <div class="grid g2 section">
-    <div class="panel"><h3>Is it worth chasing?</h3>
-      <div class="controls" style="margin:.5rem 0 0">
-        <label>My usual loot sells for (gold)<input type="number" id="typical" min="1" step="1" value="${esc(S.settings.typical)}"></label>
-        <label>Worth it if at least … % more<input type="number" id="threshold" min="0" step="25" value="${esc(S.settings.threshold)}"></label>
-        <button class="btn ghost sm" id="useavg" type="button">Use my average “Other” find</button>
-      </div><div id="worthsum">${worthSummary()}</div>
-    </div>
     <div class="panel"><h3>Next up in ${esc(z)}</h3>
       ${(nextDigs.length||nextSpots.length||kari.length)?`<ul class="plain">
         ${kari.length&&!chk(kari[0].id+':placed')?`<li class="tsk">${cb(kari[0].id+':stolen','Stolen '+kari[0].item,'data-rerender="1"')}<span><b>Steal ${esc(kari[0].item)}</b><br><span class="small muted">${esc(kari[0].city)} – ${esc(kari[0].spot)}</span></span></li>`:''}
@@ -429,7 +418,86 @@ R.home=()=>{
 
   <div class="section"><h3>Dig sites by zone</h3><p class="lede small">Click a zone to switch to it.</p>
     <div class="grid g3">${Object.entries(groups).map(([r,zs])=>`<div class="panel zone-${alClass(r)}" style="border-top:4px solid var(--zc)"><h3 style="font-size:1.05rem;margin-bottom:.5rem">${esc(r)}</h3><div class="grid" style="gap:.55rem">
-      ${zs.map(([zz,d,tt])=>`<a class="kpi" href="#home" data-setzone="${esc(zz)}" style="text-decoration:none;color:inherit${zz===z?';font-weight:700':''}"><span class="label">${esc(zz)}${zz===z?' ◂':''}</span><span class="num">${d}/${tt}</span>${bar(d/tt,'var(--zc)')}</a>`).join('')}</div></div>`).join('')}</div>
+      ${zs.map(([zz,d,tt])=>`<a class="kpi" href="#progress" data-setzone="${esc(zz)}" style="text-decoration:none;color:inherit${zz===z?';font-weight:700':''}"><span class="label">${esc(zz)}${zz===z?' ◂':''}</span><span class="num">${d}/${tt}</span>${bar(d/tt,'var(--zc)')}</a>`).join('')}</div></div>`).join('')}</div>
+  </div>`;
+};
+R.home=()=>{
+  const z=S.settings.zone; const [reg,content]=zoneMeta(z);
+  const byZone={}; S.log.forEach(e=>{ byZone[e.zone]=(byZone[e.zone]||0)+entryTotal(e); });
+  const digs=DATA.dig.filter(d=>d.zone===z), kari=DATA.kari.filter(k=>k.zone===z), spots=DATA.spots.filter(s=>s.zone===z),
+        refs=DATA.refuges.filter(r=>r.zone===z), trs=DATA.traders.filter(t=>t.zone===z);
+  const card=(href,title,body,color)=>`<a class="panel refcard" href="${href}" style="border-top:4px solid ${color}"><h3>${title}</h3><div class="small">${body}</div></a>`;
+  return `
+  <section class="hero zone-${alClass(reg)}">
+    <p class="ask">Where are you stealing tonight?</p>
+    <div class="zonesel"><select id="zonepick" aria-label="Zone">${zoneOptions(z)}</select><span class="chip al ${alClass(reg)}">${esc(reg)}</span><span class="chip src">${esc(content)}</span></div>
+    <div class="facts">
+      <span class="fact">Dig sites <b>${digs.length}</b></span>
+      <span class="fact">Kari relic <b>${kari.length?esc(kari[0].city):'none here'}</b></span>
+      <span class="fact">Hotspots <b>${spots.length}</b></span>
+      <span class="fact">Fence <b>${refs.length?esc(refs.map(r=>r.city).join(', ')):'none here'}</b></span>
+      <span class="fact">Guild traders <b>${trs.length}</b></span>
+      <span class="fact">Your gold here <b>${fmt(byZone[z]||0)}</b></span>
+    </div>
+    <div class="facts"><a class="btn" href="#zone">Open the ${esc(z)} guide</a><a class="btn ghost" href="#pickpocket">Pickpocketing guide</a><a class="btn ghost" href="#digs">Treasure maps</a></div>
+  </section>
+
+  <div class="grid g2 section">
+    <div class="panel"><h3>Is it worth chasing?</h3>
+      <div class="controls" style="margin:.5rem 0 0">
+        <label>My usual loot sells for (gold)<input type="number" id="typical" min="1" step="1" value="${esc(S.settings.typical)}"></label>
+        <label>Worth it if at least … % more<input type="number" id="threshold" min="0" step="25" value="${esc(S.settings.threshold)}"></label>
+        <button class="btn ghost sm" id="useavg" type="button">Use my average “Other” find</button>
+      </div><div id="worthsum">${worthSummary()}</div>
+    </div>
+    <div class="panel"><h3>Thief essentials</h3><ul class="small" style="margin:.5rem 0 0;padding-left:1.1rem">
+      <li>Crouch until you’re <b>Hidden</b>, then wait for the pickpocket % to turn green (+20%) before you lift.</li>
+      <li>Best loot: <b>nobles</b> and <b>guards</b>. Easiest: beggars, drunks, labourers. Banks often hold a Master-lock safebox.</li>
+      <li>Each NPC can be picked about 3 times. Visiting an Outlaws Refuge resets pockets on a loop.</li>
+      <li>Legerdemain: <b>Light Fingers</b> first (+50% at max), then <b>Trafficker</b> (more fence sales a day).</li>
+      <li>Caught? Pay a <b>fence</b>, never a guard – guards confiscate stolen goods. Bank spare gold first.</li>
+      <li>Fence prices: ${['normal','fine','superior','epic'].map(k=>`<span class="chip q ${k}">${fmt(fenceVal(k))}</span>`).join(' ')}</li>
+    </ul><a class="small" href="#pickpocket">Full pickpocketing guide</a></div>
+  </div>
+
+  <div class="section"><h3>Quick reference</h3>
+    <div class="grid g3" style="margin-top:.6rem">
+      ${card('#zone','Zone guide',`Everything in ${esc(z)}: places to steal, Kari’s relic, the fence, dig sites and traders.`,'var(--g-plan)')}
+      ${card('#pickpocket','Pickpocketing',`What each NPC type carries, ${DATA.spots.length} proven hotspots and thief tips.`,'var(--g-thief)')}
+      ${card('#values','Loot values','Fence prices by quality, your Haggling/Infamous bonus, Legerdemain passives.','var(--q-epic)')}
+      ${card('#kari','Kari’s Hit List','The 16 legendary relics and exactly which building each is in.','var(--q-legendary)')}
+      ${card('#digs','Treasure maps & surveys',`${DATA.dig.length} dig sites with their spot on the zone map.`,'var(--t-map)')}
+      ${card('#refuges','Outlaws Refuges',`All ${DATA.refuges.length} fences – where to sell and launder.`,'var(--danger)')}
+      ${card('#build','Build guide','Thief build goals, gear and what’s changed since the guide was written.','var(--accent)')}
+      ${card('#storage','Storage planner','Every way to add storage on a free account, in the best order.','var(--t-survey)')}
+      ${card('#traders','Guild traders',`${DATA.traders.length} traders by zone, with the big hubs marked.`,'var(--g-ref)')}
+      ${card('#tips','Tips',`${DATA.tips.length} tips, filterable by Thief, Storage, Travel and more.`,'var(--t-clue)')}
+      ${card('#glyphs','Glyph calculator','Enchanting inspiration for every glyph and quality.','var(--brass)')}
+      ${card('#icons','Map icons','What each map icon means.','var(--neutral)')}
+    </div>
+  </div>
+
+  <div class="grid g2 section">
+    <div class="panel"><h3>Storage at a glance (free account)</h3><table class="small" style="margin-top:.4rem"><tbody>
+      <tr><td>Bag, per character</td><td class="n"><b>140</b> + 60 Carry Capacity = <b>200</b></td></tr>
+      <tr><td>Carry Capacity training</td><td class="n">3 points a day, 20 days to max</td></tr>
+      <tr><td>Bank (shared)</td><td class="n"><b>240</b></td></tr>
+      <tr><td>Housing (8 containers, fits in a free inn room)</td><td class="n"><b>360</b></td></tr>
+      <tr><td>Guild banks (10+ members), up to 5 guilds</td><td class="n"><b>500</b> each</td></tr>
+      <tr><td>Characters (main + 7 mules)</td><td class="n"><b>8</b></td></tr>
+    </tbody></table><a class="small" href="#storage">Open the storage planner</a></div>
+    <div class="panel"><h3>Build at a glance</h3><ul class="small" style="margin:.5rem 0 0;padding-left:1.1rem">
+      <li>Race: Khajiit (+5% pickpocket chance) or Imperial.</li>
+      <li>Class: Nightblade – Shadow Cloak to vanish, Concealed Weapon to move faster sneaking.</li>
+      <li>Starter set: crafted Night’s Silence (removes the sneaking slow-down).</li>
+      <li>Champion Points (green Craft tree): Infamous, Cutpurse’s Art, Treasure Hunter.</li>
+      <li>Crafting: Alchemy for escape potions; spare reagents sell well.</li>
+    </ul><a class="small" href="#build">Full build guide</a></div>
+  </div>
+
+  <div class="section panel"><h3>Preferences</h3>
+    <label class="row" style="margin-top:.5rem"><input type="checkbox" id="ticks" ${S.settings.ticks?'checked':''}> Show tick boxes on reference pages</label>
+    <p class="small muted" style="margin:.3rem 0 0">Off keeps the reference pages clean. Your trackers (Progress, Daily, Loot log) and the Storage planner always show their boxes, and anything you ticked before is kept.</p>
   </div>`;
 };
 A.home=app=>{
@@ -443,6 +511,7 @@ A.home=app=>{
     S.settings.typical=Math.round(xs.reduce((a,e)=>a+(+e.actual),0)/xs.length); save(); $('#typical',app).value=S.settings.typical; upd();
     toast('Usual loot set to '+S.settings.typical+' gold.');
   });
+  $('#ticks',app).addEventListener('change',e=>{ S.settings.ticks=e.target.checked; save(); toast(e.target.checked?'Tick boxes shown.':'Tick boxes hidden.'); });
 };
 document.addEventListener('click',e=>{ const a=e.target.closest('[data-setzone]'); if(a){ e.preventDefault(); setZone(a.dataset.setzone); window.scrollTo(0,0); } });
 
@@ -454,13 +523,13 @@ function zoneOptions(sel){
 function digRow(d){
   const done=chk(d.id), have=chk(d.id+':have');
   return `<tr class="${done?'done':''} ${have?'have':''}">
-    <td class="c">${cb(d.id,'Dug up '+d.name)}</td><td class="c">${cb(d.id+':have','Have '+d.name,'data-role="have"')}</td>
+    <td class="c tick">${cb(d.id,'Dug up '+d.name)}</td><td class="c tick">${cb(d.id+':have','Have '+d.name,'data-role="have"')}</td>
     <td class="strike"><b>${esc(d.name)}</b><br><span class="chip ty ${tyClass(d.type)}">${esc(d.type)}</span></td>
     <td>${alChip(d.zone)}</td>
     <td><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="minimap" title="Position on the zone map"><i style="left:${(d.x*100).toFixed(1)}%;top:${(d.y*100).toFixed(1)}%"></i></div><div><b>${esc(d.area)}</b><br><span class="small muted">${esc(d.spot)}</span>${d.also?`<br><span class="small muted">Also on ${esc(d.also)} map</span>`:''}</div></div></td>
     <td class="wide small">${esc(d.reward)}<br><span class="muted">${esc(d.how)}</span></td></tr>`;
 }
-const DIGHEAD='<tr><th class="c">Dug up</th><th class="c">Have it</th><th>Item</th><th>Zone</th><th>Where</th><th>Reward and how to get it</th></tr>';
+const DIGHEAD='<tr><th class="c tick">Dug up</th><th class="c tick">Have it</th><th>Item</th><th>Zone</th><th>Where</th><th>Reward and how to get it</th></tr>';
 R.zone=()=>{
   const z=S.settings.zone; const [reg,content]=zoneMeta(z);
   const digs=DATA.dig.filter(d=>d.zone===z), kari=DATA.kari.filter(k=>k.zone===z), spots=DATA.spots.filter(s=>s.zone===z),
@@ -470,7 +539,7 @@ R.zone=()=>{
   <section class="hero zone-${alClass(reg)}">
     <p class="ask">Zone guide</p>
     <h2 class="zname">${esc(z)}</h2>
-    <p class="small muted" style="margin:.3rem 0 0"><a href="#home">Change zone on the Dashboard</a></p>
+    <p class="small muted" style="margin:.3rem 0 0"><a href="#home">Change zone on Home</a></p>
     <div class="facts">
       <span class="chip al ${alClass(reg)}">${esc(reg)}</span><span class="chip src">${esc(content)}</span>
       <span class="fact">Dig sites <b>${digs.filter(d=>chk(d.id)).length}/${digs.length}</b></span>
@@ -483,7 +552,7 @@ R.zone=()=>{
 
   <div class="section panel">
     <h3>Is it worth chasing?</h3>
-    <p class="lede small">Your usual loot: <b>${fmt(worthLine().typ)} gold</b>. Flagged <span class="chip worth">Worth it</span> at ${fmt(worthLine().th)}% more or better – change both on the <a href="#home">Dashboard</a>. Stolen-treasure prices are the same in every zone; what changes is where the good targets are (below).</p>
+    <p class="lede small">Your usual loot: <b>${fmt(worthLine().typ)} gold</b>. Flagged <span class="chip worth">Worth it</span> at ${fmt(worthLine().th)}% more or better – change both on <a href="#home">Home</a>. Stolen-treasure prices are the same in every zone; what changes is where the good targets are (below).</p>
     <div id="worthtable"></div>
   </div>
 
@@ -494,7 +563,7 @@ R.zone=()=>{
     </div>
     <div class="panel"><h3>Kari’s Hit List</h3>
       ${kari.length?kari.map(k=>`<div style="margin-top:.6rem"><b>${esc(k.item)}</b><br><span class="small">${esc(k.city)} – ${esc(k.spot)}</span><br><span class="small muted">${esc(k.hint)}</span>${k.note?`<div class="callout small" style="margin-top:.4rem">${esc(k.note)}</div>`:''}
-        <div class="row small" style="margin-top:.4rem"><label class="row">${cb(k.id+':stolen','Stolen','data-rerender="1"')} Stolen</label><label class="row">${cb(k.id+':placed','Placed in Den','data-rerender="1"')} Placed in the Den</label></div></div>`).join('')
+        <div class="row small tick" style="margin-top:.4rem"><label class="row">${cb(k.id+':stolen','Stolen','data-rerender="1"')} Stolen</label><label class="row">${cb(k.id+':placed','Placed in Den','data-rerender="1"')} Placed in the Den</label></div></div>`).join('')
       :`<p class="muted">No Kari relic in this zone.</p>`}
       <h3 style="margin-top:1.2rem">Fence & launder</h3>
       ${refs.length?refs.map(r=>`<label class="row" style="margin-top:.4rem">${cb(r.id,'Visited '+r.city)} <span>${esc(r.city)} Outlaws Refuge</span></label>`).join(''):`<p class="muted small">No Outlaws Refuge in this zone – check the Refuges tab for the nearest one.</p>`}
@@ -597,8 +666,8 @@ R.kari=()=>{ const groups=[...new Set(DATA.kari.map(k=>k.group))];
   return `<h2>Kari’s Hit List</h2><p class="lede">16 legendary relics to steal and display in the Thieves Den (Abah’s Landing). Needs the Thieves Guild DLC. Getting caught with one sends it back to its spot. All 16 earns the Master Thief title and the Coin of Illusory Riches memento.</p>
   ${groups.map(g=>{ const ks=DATA.kari.filter(k=>k.group===g); const d=ks.filter(k=>chk(k.id+':placed')).length;
     return `<div class="section"><div class="row" style="justify-content:space-between"><h3>${esc(g)}</h3><span class="muted small">${d}/${ks.length} placed</span></div>
-    <div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th class="c">Stolen</th><th class="c">Placed</th><th>Treasure</th><th>Zone</th><th>Exact location</th><th>Hint</th></tr></thead><tbody>
-    ${ks.map(k=>`<tr class="${chk(k.id+':placed')?'done':''}"><td class="c">${cb(k.id+':stolen','Stolen '+k.item,'data-role="have"')}</td><td class="c">${cb(k.id+':placed','Placed '+k.item,'data-rerender="1"')}</td>
+    <div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th class="c tick">Stolen</th><th class="c tick">Placed</th><th>Treasure</th><th>Zone</th><th>Exact location</th><th>Hint</th></tr></thead><tbody>
+    ${ks.map(k=>`<tr class="${chk(k.id+':placed')?'done':''}"><td class="c tick">${cb(k.id+':stolen','Stolen '+k.item,'data-role="have"')}</td><td class="c tick">${cb(k.id+':placed','Placed '+k.item,'data-rerender="1"')}</td>
       <td class="strike"><b>${esc(k.item)}</b><br><span class="chip q legendary">Legendary relic</span></td><td>${alChip(k.zone)}</td><td><b>${esc(k.city)}</b><br><span class="small">${esc(k.spot)}</span>${k.note?`<div class="callout small" style="margin-top:.3rem">${esc(k.note)}</div>`:''}</td><td class="small muted">${esc(k.hint)}</td></tr>`).join('')}
     </tbody></table></div></div>`; }).join('')}`; };
 
@@ -610,20 +679,20 @@ const TIPS=['Crouch until the eye closes (“Hidden”) before every steal – s
  'Bank your gold before a spree. Pay a fence, not a guard – guards confiscate stolen items.',
  'Visiting an Outlaws Refuge is a common way to reset NPC pockets on a loop.'];
 R.pickpocket=()=>`<h2>Pickpocketing & stealing</h2><p class="lede">The NPC’s type shows in brackets on the pickpocket prompt. Wait for the % to turn green before you lift.</p>
-  <div class="section"><h3>Special loot by NPC type</h3><div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th class="c">Got it</th><th>NPC type</th><th>Special loot they carry</th><th>Typical value</th><th>Ease</th><th>Source</th></tr></thead><tbody>
-  ${DATA.npc.map(n=>`<tr class="${chk(n.id)?'done':''}"><td class="c">${cb(n.id,n.type)}</td><td class="strike"><b>${esc(n.type)}</b></td><td class="wide">${esc(n.loot)}</td><td class="small">${esc(n.value)}</td>
+  <div class="section"><h3>Special loot by NPC type</h3><div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th class="c tick">Got it</th><th>NPC type</th><th>Special loot they carry</th><th>Typical value</th><th>Ease</th><th>Source</th></tr></thead><tbody>
+  ${DATA.npc.map(n=>`<tr class="${chk(n.id)?'done':''}"><td class="c tick">${cb(n.id,n.type)}</td><td class="strike"><b>${esc(n.type)}</b></td><td class="wide">${esc(n.loot)}</td><td class="small">${esc(n.value)}</td>
    <td><span class="chip" style="${n.ease==='Easy'?'background:var(--okbg);color:var(--ok)':n.ease==='Hard'?'background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger)':'background:color-mix(in srgb,var(--brass) 18%,transparent);color:var(--brass)'}">${esc(n.ease)}</span></td><td>${srcChip(n.src)}</td></tr>`).join('')}
   </tbody></table></div></div>
   <div class="section"><h3>Hotspots</h3><div class="controls"><label>Zone<select id="sz"><option value="">All zones</option>${zoneOptions('')}</select></label></div>
-  <div class="tablewrap"><table><thead><tr><th class="c">Tried</th><th>Zone</th><th>Spot</th><th>Why it’s good</th><th>Needs</th><th>Source</th></tr></thead><tbody id="spotbody"></tbody></table></div></div>
+  <div class="tablewrap"><table><thead><tr><th class="c tick">Tried</th><th>Zone</th><th>Spot</th><th>Why it’s good</th><th>Needs</th><th>Source</th></tr></thead><tbody id="spotbody"></tbody></table></div></div>
   <div class="section panel"><h3>Thief tips</h3><ul>${TIPS.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
-A.pickpocket=app=>{ const upd=z=>{ $('#spotbody',app).innerHTML=DATA.spots.filter(s=>!z||s.zone===z).map(s=>`<tr class="${chk(s.id)?'done':''}"><td class="c">${cb(s.id,'Tried '+s.spot)}</td><td>${alChip(s.zone)}</td><td class="strike"><b>${esc(s.spot)}</b></td><td class="small">${esc(s.why)}</td><td class="small">${esc(s.content)}</td><td>${srcChip(s.src)}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">No saved hotspots in this zone.</td></tr>`; };
+A.pickpocket=app=>{ const upd=z=>{ $('#spotbody',app).innerHTML=DATA.spots.filter(s=>!z||s.zone===z).map(s=>`<tr class="${chk(s.id)?'done':''}"><td class="c tick">${cb(s.id,'Tried '+s.spot)}</td><td>${alChip(s.zone)}</td><td class="strike"><b>${esc(s.spot)}</b></td><td class="small">${esc(s.why)}</td><td class="small">${esc(s.content)}</td><td>${srcChip(s.src)}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">No saved hotspots in this zone.</td></tr>`; };
   $('#sz',app).addEventListener('change',e=>upd(e.target.value)); upd(''); };
 
 /* ---- Refuges ---- */
 R.refuges=()=>`<h2>Outlaws Refuges</h2><p class="lede">Every refuge has two fences, a moneylender, a merchant (lockpicks) and a guild trader. ${DATA.refuges.filter(r=>chk(r.id)).length} of ${DATA.refuges.length} visited.</p>
-  <div class="tablewrap"><table><thead><tr><th class="c">Visited</th><th>Zone</th><th>City (refuge is underneath)</th><th>Needs</th></tr></thead><tbody>
-  ${DATA.refuges.map(r=>`<tr class="${chk(r.id)?'done':''}"><td class="c">${cb(r.id,'Visited '+r.city)}</td><td>${alChip(r.zone)}</td><td><b>${esc(r.city)}</b></td><td class="small">${esc(r.content)}</td></tr>`).join('')}
+  <div class="tablewrap"><table><thead><tr><th class="c tick">Visited</th><th>Zone</th><th>City (refuge is underneath)</th><th>Needs</th></tr></thead><tbody>
+  ${DATA.refuges.map(r=>`<tr class="${chk(r.id)?'done':''}"><td class="c tick">${cb(r.id,'Visited '+r.city)}</td><td>${alChip(r.zone)}</td><td><b>${esc(r.city)}</b></td><td class="small">${esc(r.content)}</td></tr>`).join('')}
   </tbody></table></div>`;
 
 /* ---- Loot log ---- */
@@ -692,7 +761,7 @@ R.build=()=>{ const d=DATA.build.filter(b=>chk(b.id)).length;
   return `<h2>Thief’s build & guide</h2><p class="lede">Your guide as goals to tick off. It predates several big updates, so read the right-hand column before spending gold or points. ${d} of ${DATA.build.length} reached.</p>
   <div class="tablewrap"><table><thead><tr><th class="c">Done</th><th>Section</th><th>Topic</th><th>What the guide recommends</th><th>Check before you rely on it</th></tr></thead><tbody>
   ${DATA.build.map(b=>{ const warn=/changed|replaced|reworked|rebalanced|check/i.test(b.check);
-   return `<tr class="${chk(b.id)?'done':''}"><td class="c">${cb(b.id,b.topic)}</td><td><span class="chip" style="background:color-mix(in srgb,var(${b.section==='Gear'?'--q-epic':b.section==='Guide'?'--g-ref':'--brass'}) 18%,transparent)">${esc(b.section)}</span></td><td class="strike"><b>${esc(b.topic)}</b></td><td class="wide small">${esc(b.rec)}</td><td class="wide small"><div class="callout" style="border-color:${warn?'var(--danger)':'var(--ok)'}">${esc(b.check)}</div></td></tr>`; }).join('')}
+   return `<tr class="${chk(b.id)?'done':''}"><td class="c tick">${cb(b.id,b.topic)}</td><td><span class="chip" style="background:color-mix(in srgb,var(${b.section==='Gear'?'--q-epic':b.section==='Guide'?'--g-ref':'--brass'}) 18%,transparent)">${esc(b.section)}</span></td><td class="strike"><b>${esc(b.topic)}</b></td><td class="wide small">${esc(b.rec)}</td><td class="wide small"><div class="callout" style="border-color:${warn?'var(--danger)':'var(--ok)'}">${esc(b.check)}</div></td></tr>`; }).join('')}
   </tbody></table></div>`; };
 
 /* ---- Traders ---- */
@@ -700,10 +769,10 @@ let trF={zone:'',q:'',hub:false};
 R.traders=()=>`<h2>Guild traders</h2><p class="lede">${DATA.traders.length} trader NPCs. Which guild rents each stall changes weekly; big hubs (5+ traders) are the most efficient shopping stops. Tick the ones you’ve browsed and keep price notes.</p>
   <div class="controls"><label>Zone<select id="tz"><option value="">All zones</option>${zoneOptions(trF.zone)}</select></label><label>Search<input type="search" id="tq" value="${esc(trF.q)}" placeholder="trader, stall or town"></label>
    <label class="row" style="flex-direction:row;align-items:center;color:var(--ink)"><input type="checkbox" id="th" ${trF.hub?'checked':''}> Hubs only</label></div>
-  <p class="small muted" id="trcount"></p><div class="tablewrap"><table><thead><tr><th class="c">Browsed</th><th>Zone</th><th>Settlement</th><th>Stall</th><th>Trader</th><th>Type</th><th>My notes</th></tr></thead><tbody id="trbody"></tbody></table></div>`;
+  <p class="small muted" id="trcount"></p><div class="tablewrap"><table><thead><tr><th class="c tick">Browsed</th><th>Zone</th><th>Settlement</th><th>Stall</th><th>Trader</th><th>Type</th><th>My notes</th></tr></thead><tbody id="trbody"></tbody></table></div>`;
 A.traders=app=>{ const upd=()=>{ const q=trF.q.toLowerCase();
    const rs=DATA.traders.filter(t=>(!trF.zone||t.zone===trF.zone)&&(!trF.hub||/hub/i.test(t.kind))&&(!q||(t.npc+' '+t.store+' '+t.settle+' '+t.zone).toLowerCase().includes(q)));
-   $('#trbody',app).innerHTML=rs.map(t=>`<tr class="${chk(t.id)?'done':''}"><td class="c">${cb(t.id,'Browsed '+t.npc)}</td><td>${alChip(t.zone)}</td><td>${esc(t.settle)}</td><td class="small">${esc(t.store)}</td><td class="strike"><b>${esc(t.npc)}</b></td>
+   $('#trbody',app).innerHTML=rs.map(t=>`<tr class="${chk(t.id)?'done':''}"><td class="c tick">${cb(t.id,'Browsed '+t.npc)}</td><td>${alChip(t.zone)}</td><td>${esc(t.settle)}</td><td class="small">${esc(t.store)}</td><td class="strike"><b>${esc(t.npc)}</b></td>
      <td><span class="chip ${/hub/i.test(t.kind)?'worth':/Refuge/.test(t.kind)?'al ep':'src'}">${esc(t.kind)}</span></td><td><input type="text" data-note="${esc(t.id)}" value="${esc(S.notes[t.id]||'')}" placeholder="—" aria-label="Notes for ${esc(t.npc)}"></td></tr>`).join('')||`<tr><td colspan="7" class="empty">No traders match.</td></tr>`;
    $('#trcount',app).textContent=`Showing ${rs.length} of ${DATA.traders.length}.`; };
   $('#tz',app).addEventListener('change',e=>{ trF.zone=e.target.value; upd(); });
@@ -812,9 +881,9 @@ let abF={line:'',q:''};
 R.abilities=()=>{ const lines=[...new Set(DATA.abilities.map(a=>a.line))];
   return `<h2>Ability reference</h2><p class="lede">${DATA.abilities.length} skills from your saved ability data. Numbers in the descriptions are example values – they scale with your stats and change with patches.</p>
   <div class="controls"><label>Skill line<select id="al"><option value="">All</option>${lines.map(l=>`<option ${l===abF.line?'selected':''}>${esc(l)}</option>`).join('')}</select></label><label>Search<input type="search" id="aq" value="${esc(abF.q)}" placeholder="name or effect"></label></div>
-  <div class="tablewrap"><table><thead><tr><th class="c">Want it</th><th>Ability</th><th>Skill line</th><th>Cost</th><th>Range / target</th><th>Description</th></tr></thead><tbody id="abody"></tbody></table></div>`; };
+  <div class="tablewrap"><table><thead><tr><th class="c tick">Want it</th><th>Ability</th><th>Skill line</th><th>Cost</th><th>Range / target</th><th>Description</th></tr></thead><tbody id="abody"></tbody></table></div>`; };
 A.abilities=app=>{ const resC={Magicka:'var(--dc)',Stamina:'var(--ok)',Ultimate:'var(--brass)'};
-  const upd=()=>{ const q=abF.q.toLowerCase(); $('#abody',app).innerHTML=DATA.abilities.filter(a=>(!abF.line||a.line===abF.line)&&(!q||(a.name+' '+a.desc+' '+a.base).toLowerCase().includes(q))).map(a=>`<tr class="${chk(a.id)?'done':''}"><td class="c">${cb(a.id,a.name)}</td>
+  const upd=()=>{ const q=abF.q.toLowerCase(); $('#abody',app).innerHTML=DATA.abilities.filter(a=>(!abF.line||a.line===abF.line)&&(!q||(a.name+' '+a.desc+' '+a.base).toLowerCase().includes(q))).map(a=>`<tr class="${chk(a.id)?'done':''}"><td class="c tick">${cb(a.id,a.name)}</td>
    <td><b>${esc(a.name)}</b>${a.ult?' <span class="chip q legendary">Ultimate</span>':''}${a.base?`<br><span class="small muted">morph of ${esc(a.base)}</span>`:''}</td><td>${esc(a.line)}</td>
    <td><span class="chip" style="color:${resC[a.res]};border-color:${resC[a.res]}">${esc(a.cost)} ${esc(a.res)}</span></td><td class="small">${esc([a.range,a.radius?('radius '+a.radius):'',a.target].filter(Boolean).join(', '))}</td><td class="wide small">${esc(a.desc)}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">No abilities match.</td></tr>`; };
   $('#al',app).addEventListener('change',e=>{ abF.line=e.target.value; upd(); }); $('#aq',app).addEventListener('input',e=>{ abF.q=e.target.value; upd(); }); upd(); };
