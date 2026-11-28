@@ -1,16 +1,18 @@
-# ESO Field Manual
+# The Outlaw’s Codex
+
+*A refuge for thieves, scoundrels and hoarders.*
 
 **A free, browser-based thief's ledger and reference manual for The Elder Scrolls Online — by Adamg.**
 
 No install, no download, no setup. Open the site and start tracking your loot.
 
-▶️ **Use it here: [https://countinbiskitsyo.github.io/ESOFieldManual/](https://countinbiskitsyo.github.io/ESOFieldManual/)**
+▶️ **Use it here: [https://countinbiskitsyo.github.io/OutlawsCodex/](https://countinbiskitsyo.github.io/OutlawsCodex/)**
 
 ---
 
 ## What it does
 
-The ESO Field Manual is a one-page web app for players who love looting, stealing and pickpocketing their way across Tamriel. It combines checklists, a loot tracker and reference notes in one place, with your progress saved automatically in your browser.
+The Outlaw’s Codex is a one-page web app for players who love looting, stealing and pickpocketing their way across Tamriel. It combines checklists, a loot tracker and reference notes in one place, with your progress saved automatically in your browser.
 
 - **Zone guide** — pick any zone and see everything there on one page: places to steal, Kari's Hit List relic, the nearest fence, dig sites, guild traders and your best finds.
 - **"Worth it" flags** — enter what your usual loot sells for, and any loot worth 300%+ more (adjustable) is highlighted so you know what's worth chasing.
