@@ -192,6 +192,7 @@ li.tsk{ display:flex; gap:.5rem; align-items:flex-start; list-style:none; margin
 li.tsk input{ flex:none; margin-top:.2rem }
 ul.plain{ padding:0; margin:.4rem 0 0 }
 #app[data-ticks="off"] input[data-check], #app[data-ticks="off"] .tick{ display:none }
+#app[data-ticks="off"] .keepticks input[data-check]{ display:inline-block }
 .refcard{ display:block; text-decoration:none; color:inherit }
 .refcard:hover{ border-color:var(--accent) }
 .refcard h3{ font-size:1.05rem; margin-bottom:.3rem }
@@ -231,7 +232,7 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
     </select>
   </div>
   <nav class="tabs" aria-label="Sections">
-    <div class="grp plan"><a href="#home">Home</a><a href="#zone">Zone guide</a><a href="#map">World map</a><a href="#leveling">Leveling</a></div>
+    <div class="grp plan"><a href="#home">Home</a><a href="#route">My route</a><a href="#zone">Zone guide</a><a href="#map">World map</a><a href="#leveling">Leveling</a></div>
     <div class="grp thief"><a href="#guilds">Thief &amp; Assassin</a><a href="#pickpocket">Pickpocketing</a><a href="#values">Values</a><a href="#kari">Kari’s list</a><a href="#digs">Treasure maps</a><a href="#refuges">Refuges</a></div>
     <div class="grp ref"><a href="#build">Build guide</a><a href="#storage">Storage</a><a href="#traders">Traders</a><a href="#tips">Tips</a><a href="#glyphs">Glyphs</a><a href="#icons">Map icons</a><a href="#abilities">Abilities</a><a href="#archive">Archive</a></div>
     <div class="grp backup track"><a href="#progress">Progress</a><a href="#daily">Daily</a><a href="#log">Loot log</a><a href="#backup">Backup</a></div>
@@ -247,8 +248,10 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '1.5';
+const VERSION = '1.7';
 const CHANGELOG = [
+ ['1.7','27 Nov 2026',['My route: Step 1 is now a quick stop – go straight to the Dark Brotherhood','Vvardenfell and Summerset added to your route (you own both)','New optional step with your other owned zones: Elsweyr, Blackwood, High Isle, Necrom','Leveling → Stories you own is pre-ticked from your Collections screenshot']],
+ ['1.6','27 Nov 2026',['New “My route” tab: a 7-step plan made for you – where to go, how to get there, which quests, and when to move on','Your current route step and next tasks now show on Home']],
  ['1.5','27 Nov 2026',['New World map: a clickable sketch of every zone with how to get there','New Leveling tab: XP sources, alliance zone order, “stories you own” and access for every zone','New Thief & Assassin tab: step-by-step Thieves Guild and Dark Brotherhood paths','“How to get there” on every zone guide','Your home (Mara’s Kiss Public House) in the Storage planner','Greymoor and Markarth zones marked free']],
  ['1.4','27 Nov 2026',['Thieves Guild, Dark Brotherhood and Orsinium content marked free (base game since Update 49)','Free ESO Plus trial game plan in the Storage planner, with a reminder on Home','Storage mules: “Holds” is now a set of tick boxes using the in-game bag categories, with a “where things live” summary','Wider Holds area on the mules table','Small optional note on making your own guild bank']],
  ['1.3','27 Nov 2026',['Reference-first: Home opens on zone info, thief essentials and quick-reference cards','Trackers moved to their own group: Progress, Daily and Loot log','Tick boxes hidden on reference pages (turn them back on in Home → Preferences)','Dig sites renamed Treasure maps']],
@@ -256,12 +259,12 @@ const CHANGELOG = [
  ['1.1','27 Nov 2026',['Zone dropdown added','Anvil Outlaws Refuge moved to Gold Coast']],
  ['1.0','27 Nov 2026',['First web version: Zone guide, worth-it flags, themes, loot log, backups']]];
 const TRACKERS=['progress','daily','log'];
-const VIEWS = ['home','progress','map','leveling','guilds','zone','daily','digs','kari','pickpocket','refuges','log','values','build','traders','storage','glyphs','icons','tips','abilities','archive','backup'];
+const VIEWS = ['home','route','progress','map','leveling','guilds','zone','daily','digs','kari','pickpocket','refuges','log','values','build','traders','storage','glyphs','icons','tips','abilities','archive','backup'];
 
 /* ---------------- State ---------------- */
 function blank(){ return { checks:{}, notes:{}, daily:{date:'',done:{}}, custom:[], log:[], mules:[
   {name:'Bjorn Sandor',holds:'Miscellaneous',used:'',max:''},{name:'Cyndahl Duganis',holds:'Consumables',used:'',max:''},{name:'Thorn Fidelis',holds:'Materials (also launders mats)',used:'',max:''}],
-  containers:{}, hiddenDaily:{}, trial:{}, owned:{}, homes:[{name:'Mara’s Kiss Public House – Vulkhel Guard, Auridon',type:'Staple'}], store:{bag:60,cap:0,bank:60,pets:0,guilds:0}, settings:{ theme:'', ticks:false, haggling:0, infamous:false, typical:15, threshold:300, zone:'Stonefalls',
+  containers:{}, hiddenDaily:{}, trial:{}, ownedInit:true, owned:{'Morrowind':true,'Summerset':true,'Elsweyr':true,'Blackwood':true,'High Isle':true,'Necrom':true,'Sheogorath Takes a Holiday':true,'Daggerfall Thieves Guild':true}, homes:[{name:'Mara’s Kiss Public House – Vulkhel Guard, Auridon',type:'Staple'}], store:{bag:60,cap:0,bank:60,pets:0,guilds:0}, settings:{ theme:'', ticks:false, haggling:0, infamous:false, typical:15, threshold:300, zone:'Stonefalls',
   glyph:'Minor', gq:'Blue', ga:'Deconstruct', gn:10, logZone:'' } }; }
 let S;
 function load(){
@@ -269,6 +272,7 @@ function load(){
   try{ s=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ s=null; }
   const b=blank();
   if(!s || typeof s!=='object') return b;
+  if(!s.ownedInit){ s.owned=Object.assign({},s.owned||{}); ['Morrowind','Summerset','Elsweyr','Blackwood','High Isle','Necrom','Sheogorath Takes a Holiday','Daggerfall Thieves Guild'].forEach(k=>s.owned[k]=true); s.ownedInit=true; }
   for(const k of Object.keys(b)){ if(s[k]===undefined) s[k]=b[k]; }
   s.settings=Object.assign(b.settings,s.settings||{});
   s.store=Object.assign(b.store,s.store||{});
@@ -320,7 +324,7 @@ function renderNow(){
   const v=current();
   document.querySelectorAll('nav.tabs a').forEach(a=>{ if(a.getAttribute('href')==='#'+v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const host=$('#app');
-  host.dataset.ticks=(TRACKERS.includes(v)||v==='storage'||v==='guilds'||S.settings.ticks)?'on':'off';
+  host.dataset.ticks=(TRACKERS.includes(v)||v==='storage'||v==='guilds'||v==='route'||S.settings.ticks)?'on':'off';
   host.innerHTML='<div class="view">'+(R[v]||R.home)()+'</div>';
   const app=host.firstElementChild;
   if(A[v]) A[v](app);
@@ -461,6 +465,7 @@ R.home=()=>{
     </div>
     <div class="facts"><a class="btn" href="#zone">Open the ${esc(z)} guide</a><a class="btn ghost" href="#pickpocket">Pickpocketing guide</a><a class="btn ghost" href="#digs">Treasure maps</a></div>
   </section>
+  ${routeHomeHTML()}
 
   <div class="grid g2 section">
     <div class="panel"><h3>Is it worth chasing?</h3>
@@ -1016,7 +1021,7 @@ const LVL_TIPS=['Every overland zone scales to your level – you can go anywher
 R.leveling=()=>`<h2>Leveling</h2><p class="lede">How to level from here to 50, which zones you can quest in, and how to get to each one.</p>
   <div class="grid g2"><div class="panel"><h3>Best XP sources</h3><div class="tablewrap" style="margin-top:.5rem"><table><tbody>${LVL_SOURCES.map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td class="small">${esc(b)}</td></tr>`).join('')}</tbody></table></div></div>
    <div class="panel"><h3>Good to know</h3><ul class="small">${LVL_TIPS.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-   <h3 style="font-size:1rem;margin-top:.8rem">Thief &amp; assassin route</h3><ol class="small" style="padding-left:1.2rem"><li>Join the Thieves Guild (Hew’s Bane) and the Dark Brotherhood (Gold Coast) – both free. See <a href="#guilds">Thief &amp; Assassin</a>.</li><li>Finish their stories – lots of XP and the two best thief skill lines.</li><li>Do the free Skyrim story next: Greymoor (Western Skyrim), then Markarth (The Reach).</li><li>Then any zone you own – Vvardenfell, Summerset, Clockwork City and Murkmire are all popular.</li></ol></div></div>
+   <h3 style="font-size:1rem;margin-top:.8rem">Thief &amp; assassin route</h3><ol class="small" style="padding-left:1.2rem"><li>Join the Thieves Guild (Hew’s Bane) and the Dark Brotherhood (Gold Coast) – both free. See <a href="#guilds">Thief &amp; Assassin</a>.</li><li>Finish their stories – lots of XP and the two best thief skill lines.</li><li>Do the free Skyrim story next: Greymoor (Western Skyrim), then Markarth (The Reach).</li><li>Then the big zones you own: Vvardenfell, then Summerset. Your full plan is on <a href="#route">My route</a>.</li></ol></div></div>
   <div class="section panel"><h3>Classic alliance order</h3><p class="small muted">Not required – just the order the alliance stories were written in.</p>
    <div class="grid g3" style="margin-top:.5rem">${Object.entries(LVL_ORDER).map(([a,zs])=>`<div class="zone-${alClass(a)}" style="border-left:4px solid var(--zc);padding-left:.7rem"><b>${esc(a)}</b><ol class="small" style="padding-left:1.2rem;margin:.3rem 0 0">${zs.map(z=>`<li><a href="#map" data-setzone="${esc(z)}">${esc(z)}</a></li>`).join('')}</ol></div>`).join('')}</div></div>
   <div class="section panel"><h3>Stories you own</h3><p class="small muted">Check Collections → Stories in game, then tick what’s yours. The World map and zone guides use this to show what you can enter. Free stories are already on.</p>
@@ -1054,6 +1059,66 @@ R.guilds=()=>{ const sec=(title,color,intro,steps,facts)=>`<div class="panel" st
   ${sec('Dark Brotherhood – Gold Coast','var(--danger)','Home: the <b>Sanctuary</b> on the Gold Coast (Anvil and Kvatch), western Cyrodiil. Your boat from Davon’s Watch goes straight there.',DB_STEPS,
    ['Blade of Woe: instantly kill an unaware NPC and take everything they carry. Seen = murder bounty.','Passives include Shadowy Supplier (a free item every day), Spectral Assassin and Padomaic Sprint.','Rewards: Sithis’ Touch armour set, Dark Brotherhood motif, Shrouded Armor and Black Hand Robe costumes.','Story: 10 quests – roughly 9–11 hours to max the skill line with contracts.'])}
   </div>`; };
+
+/* ---- My route ---- */
+const ROUTE=[
+ {id:'s1',zone:'Stonefalls',title:'Quick stop in Davon’s Watch',
+  go:'You’re here now. No need to finish Stonefalls – it waits for you in Step 5.',
+  tasks:[['rt-s1-shrine','Make sure you’ve found the Davon’s Watch wayshrine so you can always teleport back.'],['rt-s1-refuge','Find the Davon’s Watch Outlaws Refuge and fence your stolen goods. Amelie Crowe (Dark Brotherhood) and Quen (Thieves Guild) are both here.'],['rt-s1-docks','Optional: pickpocket and loot crates on the docks for some Legerdemain XP.']],
+  stop:'As soon as you’ve found the refuge – then go straight to Step 2.',why:'Your home base: fence, bank and the boat to the Gold Coast are all here.'},
+ {id:'s2',zone:'Gold Coast',title:'Join the Dark Brotherhood',
+  go:'Talk to Amelie Crowe in the Davon’s Watch Outlaws Refuge (“Voices in the Dark”), or take the boat from the Davon’s Watch docks to Anvil.',
+  tasks:[['rt-s2-voices','“Voices in the Dark”: meet Amelie Crowe on the Anvil docks and pass her test.'],['rt-s2-blade','Talk to Speaker Terenus at the Anvil Lighthouse – you get the Blade of Woe.'],['rt-s2-story','Follow the story to the Sanctuary and keep going until “A Lesson in Silence”.'],['rt-s2-steal','Find the Anvil Outlaws Refuge, then steal around the Jarol Estate and Kvatch castle (4 nobles).'],['rt-s2-delves','Clear the Hrota Cave and Garlas Agea delves; grab the Anvil and Kvatch bounty-board dailies.']],
+  stop:'After “A Lesson in Silence”. Black Sacraments unlock once you reach Dark Brotherhood rank 2.',why:'The assassin story, the Blade of Woe (makes thieving easier) and a free Shadowy Supplier item every day.'},
+ {id:'s3',zone:"Hew's Bane",title:'Join the Thieves Guild',
+  go:'Talk to Quen in the Anvil Outlaws Refuge (“Partners in Crime”). As a Pact player you’ll meet her at the Windhelm docks; the quest ends with a trip to Abah’s Landing.',
+  tasks:[['rt-s3-partners','“Partners in Crime”: the Fulstrom Homestead job, then Abah’s Landing and Zeira in the Thieves Den.'],['rt-s3-cutpurse','“The Cutpurse’s Craft” – your first guild job.'],['rt-s3-kari','Pick up Kari’s Hit List in the Thieves Den library, then steal Prince Hubalajad’s Trash Urn from the Abah’s Landing bank.'],['rt-s3-story','Follow the Thieves Guild story; do Reacquisitions from the board, then heists with Fa’ren-dar.'],['rt-s3-delves','Clear Bahraha’s Gloom and Shark’s Teeth Grotto; pickpocket the servants and the Masbayat house.']],
+  stop:'When the Thieves Guild main story is finished.',why:'Haggling and better fencing, the Thieves Den as your hideout, and the start of Kari’s Hit List.'},
+ {id:'s4',zone:'Glenumbra',title:'The Daggerfall Thieves Guild',
+  go:'Collections → Stories → Daggerfall Thieves Guild → Accept Quest (“The Codex Caper”). You already own this one – the quest points the way to Daggerfall.',
+  tasks:[['rt-s4-codex','“The Codex Caper”'],['rt-s4-three','“Three Thieves in Daggerfall”'],['rt-s4-cartel','“Codex and Cartel”'],['rt-s4-guild','“A Guild Grows in Glenumbra”'],['rt-s4-wolf','“Wolf Trap”'],['rt-s4-rug','While in Daggerfall: steal Raven Direnni’s Inflammable Rug from the castle kitchen (Kari’s Hit List).']],
+  stop:'After “Wolf Trap”.',why:'A full thief story in one of the biggest cities in the game.'},
+ {id:'s5',zone:'Stonefalls',title:'Back home: the Pact zones',
+  go:'Teleport to the Davon’s Watch wayshrine, then ride or wayshrine onward as each zone finishes: Stonefalls → Deshaan → Shadowfen → Eastmarch → The Rift.',
+  tasks:[['rt-s5-stone','Stonefalls story – and steal the Akaviri Armistice Banquet Tray (Hissing Guar Inn, Kragenmoor).'],['rt-s5-deshaan','Deshaan story – King Dumac’s Royal Latrine Cloth Roll (Mournhold bank, lower floor); the Dres manor nobles.'],['rt-s5-shadow','Shadowfen story – Shaman Chirah’s Devotion Shovel (by the Hist tree in Stormhold).'],['rt-s5-east','Eastmarch story – King Jorunn’s Automatic Cheesewheel Vivisector (Windhelm Mages Guild).'],['rt-s5-rift','The Rift story – Ysgramor’s Sload-Skin Wine Sack (Riften Fighters Guild).'],['rt-s5-coffer','At level 18: claim the free storage coffer and place it in Mara’s Kiss Public House.']],
+  stop:'When The Rift’s story ends.',why:'Five Kari relics on the way, plus about 70 dig sites in these five zones.'},
+ {id:'s5b',zone:'Vvardenfell',title:'Vvardenfell (Morrowind – you own it)',
+  go:'Collections → Stories → Morrowind → Accept Quest. The quest takes you to Vvardenfell.',
+  tasks:[['rt-v-story','Play the Morrowind main story.'],['rt-v-refuge','Find the Vivec City Outlaws Refuge.'],['rt-v-steal','Pickpocket your way through Vivec City, Balmora and Sadrith Mora – big towns, lots of targets.'],['rt-v-digs','Pick up Vvardenfell treasure maps and surveys as you go (16 dig sites).']],
+  stop:'When the Morrowind main story ends.',why:'Dark Elf country right next door to the Pact, with one of the best stories in the game.'},
+ {id:'s6',zone:'Western Skyrim',title:'Free Skyrim: Greymoor, then Markarth',
+  go:'Collections → Stories → Greymoor → Accept Quest. Then Markarth the same way.',
+  tasks:[['rt-s6-greymoor','Greymoor story – Western Skyrim, Solitude and Blackreach.'],['rt-s6-solitude','Find the Solitude Outlaws Refuge.'],['rt-s6-markarth','Markarth story – The Reach.'],['rt-s6-antiq','Try Antiquities (scrying and digging) – it comes with Greymoor.']],
+  stop:'When the Markarth story ends.',why:'A big, free storyline that continues straight on, with lots of new places to rob.'},
+ {id:'s6b',zone:'Summerset',title:'Summerset (you own it)',
+  go:'Collections → Stories → Summerset → Accept Quest.',
+  tasks:[['rt-su-story','Play the Summerset main story.'],['rt-su-refuge','Find the Alinor Outlaws Refuge.'],['rt-su-steal','Rob the rich: Alinor and the other High Elf cities are full of nobles.'],['rt-su-psijic','Join the Psijic Order and start its skill line.']],
+  stop:'When the Summerset main story ends.',why:'A wealthy island full of nobles – ideal pickpocketing.'},
+ {id:'s7',zone:'Coldharbour',title:'The main story',
+  go:'Follow the Prophet’s main story quests; it leads you to Coldharbour.',
+  tasks:[['rt-s7-main','Main story through Coldharbour.']],
+  stop:'When the main story ends.',why:'Free story with good XP, and it opens Coldharbour.'},
+ {id:'s8',zone:'Northern Elsweyr',title:'More zones you own (any order)',
+  go:'Each one: Collections → Stories → the story → Accept Quest.',
+  tasks:[['rt-o-elsweyr','Elsweyr – Northern Elsweyr (Rimmen Outlaws Refuge).'],['rt-o-blackwood','Blackwood – Leyawiin and the Black Marsh border.'],['rt-o-highisle','High Isle – Gonfalon Bay Outlaws Refuge.'],['rt-o-necrom','Necrom – Telvanni Peninsula (Necrom Outlaws Refuge).'],['rt-o-sheo','Sheogorath Takes a Holiday – accept it from Collections when you fancy something different.']],
+  stop:'Whenever you like – by now you’re a seasoned thief.',why:'All already yours – no Crowns needed.'}];
+function routeState(){ const st=ROUTE.map(s=>({s,done:s.tasks.filter(t=>chk(t[0])).length,total:s.tasks.length}));
+  const cur=st.findIndex(x=>x.done<x.total); return {st,cur:cur<0?st.length-1:cur}; }
+R.route=()=>{ const {st,cur}=routeState(); const all=st.reduce((a,x)=>a+x.total,0), dn=st.reduce((a,x)=>a+x.done,0);
+  return `<h2>My route</h2><p class="lede">A step-by-step plan picked for you: an Ebonheart Pact thief and assassin, currently level 8 in Stonefalls, using only content you own. Tick tasks as you go – the step you’re on is highlighted, and Home shows what’s next. ${dn} of ${all} tasks done.</p>${bar(all?dn/all:0,'var(--g-thief)')}
+  <div class="callout small section"><b>Limited-time detour:</b> the Golden Pursuits event “Return to Western Skyrim” runs until 2 December 2026 (a pet, a mount and antiquity leads). If you want those rewards, start the Greymoor step now and come back to Step 2 afterwards.</div>
+  <div class="grid section" style="gap:.9rem">${st.map(({s,done,total},i)=>{ const reg=zoneMeta(s.zone)[0], isCur=i===cur, fin=done===total;
+   return `<div class="panel zone-${alClass(reg)}" style="border-left:6px solid ${isCur?'var(--zc)':'var(--line)'};${fin?'opacity:.6':''}">
+     <div class="row" style="justify-content:space-between"><h3>Step ${i+1} – ${esc(s.title)}</h3><span class="row">${alChip(s.zone)}${isCur?'<span class="chip worth">You are here</span>':fin?'<span class="chip src">Done</span>':''}<span class="small muted">${done}/${total}</span></span></div>
+     <p class="small" style="margin:.5rem 0"><b>Get there:</b> ${esc(s.go)}</p>
+     <ul class="plain">${s.tasks.map(([id,txt])=>`<li class="tsk">${cb(id,txt,'data-rerender="1"')}<span style="${chk(id)?'text-decoration:line-through;color:var(--muted)':''}">${esc(txt)}</span></li>`).join('')}</ul>
+     <p class="small" style="margin:.5rem 0 0"><b>Stop when:</b> ${esc(s.stop)} <span class="muted">· ${esc(s.why)}</span></p>
+     <div class="row" style="margin-top:.5rem"><a class="btn ghost sm" href="#zone" data-setzone="${esc(s.zone)}">Open ${esc(s.zone)} guide</a><a class="btn ghost sm" href="#map" data-setzone="${esc(s.zone)}">Show on map</a></div></div>`; }).join('')}</div>`; };
+function routeHomeHTML(){ const {st,cur}=routeState(); const s=st[cur].s; const left=s.tasks.filter(t=>!chk(t[0])).slice(0,3);
+  return `<div class="section panel keepticks" style="border-left:6px solid var(--g-thief)"><div class="row" style="justify-content:space-between"><h3>Your route – Step ${cur+1}: ${esc(s.title)}</h3>${alChip(s.zone)}</div>
+   <p class="small" style="margin:.4rem 0"><b>Get there:</b> ${esc(s.go)}</p>
+   <ul class="plain">${left.map(([id,txt])=>`<li class="tsk">${cb(id,txt,'data-rerender="1"')}<span>${esc(txt)}</span></li>`).join('')||'<li class="muted">Step complete – on to the next one.</li>'}</ul>
+   <a class="small" href="#route">See the whole route</a></div>`; }
 
 R.archive=()=>`<h2>Archive</h2><div class="callout">The Champion Point system below was replaced in 2021. Kept for reference only – today’s thief perks (Infamous, Cutpurse’s Art, Treasure Hunter) live in the green Craft tree.</div>
   <div class="section"><h3>Old Champion Point stars</h3><div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th>Constellation</th><th>Star</th><th class="n">Points seen</th><th>Effect</th></tr></thead><tbody>
