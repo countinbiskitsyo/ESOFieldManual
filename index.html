@@ -230,6 +230,16 @@ nav.tabs a .ni{ font-style:normal; margin-right:.25rem }
 .rt-map{--rc:var(--t-map)} .rt-survey{--rc:var(--t-survey)} .rt-clue{--rc:var(--t-clue)} .rt-ce{--rc:var(--t-ce)} .rt-glen{--rc:var(--t-glen)} .rt-hub,.rt-ok{--rc:var(--ok)} .rt-ref,.rt-bad{--rc:var(--danger)} .rt-mid{--rc:var(--brass)}
 tr[class*="rt-"] td.strike{ border-left:6px solid var(--rc) }
 .view h2:not(.zname){ border-bottom:3px solid var(--accent); padding-bottom:.25rem; margin-bottom:.4rem }
+.mcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:.6rem; margin-top:.6rem }
+.mcard{ padding:.55rem .65rem; border-radius:12px; border:1px solid color-mix(in srgb,var(--mc) 55%,transparent); border-top:5px solid var(--mc); background:color-mix(in srgb,var(--mc) 12%,var(--surface)); display:grid; gap:.35rem }
+.mcard .mrow{ display:flex; gap:.4rem; align-items:center }
+.mcard input[type=number]{ width:100%; min-width:0 } .mcard .mrow{ min-width:0 } .mcard .mrow input{ min-width:0; flex:1 }
+.mchip{ font:inherit; cursor:pointer; padding:.22rem .7rem; border-radius:999px; border:1px solid color-mix(in srgb,var(--mc) 55%,transparent); background:transparent; color:var(--muted); font-weight:500; margin:.12rem .2rem .12rem 0 }
+.mchip:hover{ background:color-mix(in srgb,var(--mc) 22%,transparent) }
+.mchip.on{ background:var(--mc); color:#111; font-weight:800; border-color:var(--mc) }
+.cathead{ display:grid; grid-template-columns:11.5rem 1fr; gap:.5rem; align-items:center; padding:.45rem .2rem; border-bottom:1px solid var(--line) }
+.cathead.empty b{ opacity:.6 }
+@media (max-width:640px){ .cathead{ grid-template-columns:1fr } }
 .icons{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:.6rem }
 .icon{ display:grid; grid-template-columns:48px 1fr auto; gap:.6rem; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.5rem }
 .icon .tile{ width:48px; height:48px; border-radius:10px; background:#E9E2D0; display:grid; place-items:center }
@@ -301,8 +311,9 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '2.0.7';
+const VERSION = '2.0.8';
 const CHANGELOG = [
+ ['2.0.8','28 Nov 2026',['Storage: mules and Where things live merged into one panel – a card per mule (name, slots, fullness) and a chip for every mule under each category; click a chip to assign it and it lights up bold with a tick','Ability reference: 4+ digit numbers in descriptions and radius now have thousands separators (4,560 not 4560)','Archive: Champion Point and buff numbers now have thousands separators too','Mule data unchanged']],
  ['2.0.7','28 Nov 2026',['Icons on every page and section heading, with a coloured underline on page titles','Treasure maps and Guild traders: coloured edge on each row (by map/survey/clue type; hubs green, refuges red)','Pickpocketing NPC list: coloured edge by ease (green easy, brass medium, red hard)','Ticks, filters and saved data unchanged']],
  ['2.0.6','28 Nov 2026',['My route: step tracker across the top, numbered step cards, Get there and Stop when boxes','Leveling: XP sources, tips and your thief route are icon tiles; alliance order is coloured zone chips; every-zone list is tiles with a How to get there dropdown','Ticks and saved data unchanged']],
  ['2.0.5','28 Nov 2026',['Storage: totals, every storage source, habits and the trial plan are colour tiles with icons; Best order is numbered; mule categories have icons','Build guide: goals are colour cards with a warning/OK box','Tips: icon tiles by tag','Zone guide: icon headings and the worth-it table is now colour tiles','All ticks, inputs and saved data unchanged']],
@@ -903,6 +914,7 @@ const TRIAL=[
  ['As soon as it starts',[['act-claim','Crown Store → ESO Plus tab → Free Trial! (logging in alone doesn’t start it)'],['act-mules','Log into each mule and move its materials into your bag – they go into the Craft Bag'],['act-bank','Take materials out of the bank the same way']]],
  ['During the trial',[['dur-farm','Farm hard – gathering, surveys and deconstruction all go straight into the Craft Bag'],['dur-research','Do trait research – trials also speed up research by 10%']]],
  ['Before it ends',[['end-bank','Get your bank back under 240 items – the doubled space goes away'],['end-check','Check nothing important is left in the extra bank space']]]];
+const MCOL=['#3A92FF','#2DC50E','#E0A043','#A02EF7','#2FB5A5','#E0645A','#D95F7A'];
 const SIC=[['🎒','#3A92FF'],['🐎','#2DC50E'],['🏦','#CCAA1A'],['🏠','#D2693C'],['🏰','#A02EF7'],['👥','#E0645A'],['🧵','#2FB5A5'],['✉️','#8C8273'],['🐗','#D95F7A']];
 const CATE={Weapons:'⚔️',Armor:'🛡️',Jewelry:'💍',Consumables:'🧪',Materials:'🪵',Furnishings:'🪑','Companion Items':'🐾',Miscellaneous:'📦',Junk:'🗑️'};
 const STIPI=['🆓','📖','🗑️','🔧','💰','💎','🏷️','🏦'];
@@ -933,15 +945,14 @@ R.storage=()=>{ const st=storageNow(); const s=S.store; const owned=CONT.filter(
     <p class="small muted">Owned: <b style="color:var(--ink)">${owned}</b> of 360 slots.</p>
     <div class="grid" style="gap:.45rem">${CONT.map(c=>`<div class="row" style="flex-wrap:nowrap">${cb('cont-'+c[0],c[1],'data-rerender="1"')}<span style="min-width:8.5rem"><b>${esc(c[1])}</b> <span class="small muted">${c[2]}</span></span><input type="text" data-note="cont-${c[0]}" value="${esc(S.notes['cont-'+c[0]]||'')}" placeholder="Nickname / contents" style="flex:1"></div><div class="small muted" style="margin:-.3rem 0 .2rem 1.8rem">${esc(c[3])}</div>`).join('')}</div></div>
   </div>
-  <div class="section panel"><h3>🐴 My storage mules</h3><p class="small muted">You have 8 free character slots: your main plus up to 7 mules. Tick what each mule holds, and enter its max bag slots to count it in the totals above.</p><div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th>Character</th><th style="min-width:440px">Holds</th><th class="n">Slots used</th><th class="n">Max slots</th><th style="min-width:130px">Full</th><th></th></tr></thead><tbody>
-   ${S.mules.map((m,i)=>{ const p=(+m.max>0)?(+m.used||0)/(+m.max):0; const col=p>.9?'var(--danger)':p>.7?'var(--brass)':'var(--ok)'; const mc=muleCats(m);
-     return `<tr><td><input type="text" data-mule="${i}" data-f="name" value="${esc(m.name)}" placeholder="Character name" style="width:11rem"></td>
-       <td><div class="catbox">${CATS.map(c=>`<label class="cat ${mc.includes(c)?'on':''}"><input type="checkbox" data-mulecat="${i}" value="${esc(c)}" ${mc.includes(c)?'checked':''}>${CATE[c]} ${esc(c)}</label>`).join('')}</div></td>
-       <td class="n"><input type="number" data-mule="${i}" data-f="used" value="${esc(m.used)}" style="width:5.5rem"></td><td class="n"><input type="number" data-mule="${i}" data-f="max" value="${esc(m.max)}" style="width:5.5rem"></td><td>${+m.max>0?bar(p,col)+`<span class="small muted">${Math.round(p*100)}%</span>`:'<span class="small muted">enter slots</span>'}</td><td><button class="btn ghost sm" data-delmule="${i}" type="button">Remove</button></td></tr>`; }).join('')}
-   </tbody></table></div>${S.mules.length<7?`<button class="btn ghost sm" id="addmule" type="button" style="margin-top:.6rem">Add a mule</button>`:`<p class="small muted">That’s 7 mules – every free character slot is in use.</p>`}
-   <h3 style="margin-top:1.1rem;font-size:1rem">Where things live</h3>
-   <div class="tablewrap" style="margin-top:.4rem"><table><tbody>${CATS.map(c=>{ const who=S.mules.filter(m=>muleCats(m).includes(c)).map(m=>m.name||'(unnamed)');
-     return `<tr><td style="width:12rem"><b>${CATE[c]} ${esc(c)}</b></td><td>${who.length?who.map(n=>`<span class="chip src yours">${esc(n)}</span>`).join(' '):'<span class="small muted">No mule assigned</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>
+  <div class="section panel"><h3>🐴 Mules &amp; where things live</h3><p class="small muted">Your main plus up to 7 mules (8 free character slots). Click a mule’s name under a category to say it holds that category – it lights up. Enter max bag slots to count a mule in the totals above.</p>
+   <div class="mcards">${S.mules.map((m,i)=>{ const p=(+m.max>0)?(+m.used||0)/(+m.max):0; const col=p>.9?'var(--danger)':p>.7?'var(--brass)':'var(--ok)'; const mc=muleCats(m);
+    return `<div class="mcard" style="--mc:${MCOL[i%7]}"><div class="mrow"><input type="text" data-mule="${i}" data-f="name" value="${esc(m.name)}" placeholder="Character name" aria-label="Mule name"><button class="btn ghost sm" data-delmule="${i}" type="button" title="Remove mule">✕</button></div>
+     <div class="mrow"><input type="number" data-mule="${i}" data-f="used" value="${esc(m.used)}" placeholder="Used" aria-label="Slots used"><span class="muted">/</span><input type="number" data-mule="${i}" data-f="max" value="${esc(m.max)}" placeholder="Max" aria-label="Max slots"></div>
+     ${+m.max>0?bar(p,col)+`<span class="small muted">${Math.round(p*100)}% full</span>`:'<span class="small muted">enter slots to track</span>'}<span class="small muted">${mc.length?mc.map(c=>CATE[c]).join(' '):'Holds nothing yet'}</span></div>`; }).join('')}</div>
+   ${S.mules.length<7?`<button class="btn ghost sm" id="addmule" type="button" style="margin-top:.6rem">Add a mule</button>`:`<p class="small muted">That’s 7 mules – every free character slot is in use.</p>`}
+   <div style="margin-top:.8rem">${CATS.map(c=>{ const any=S.mules.some(m=>muleCats(m).includes(c));
+     return `<div class="cathead ${any?'':'empty'}"><b>${CATE[c]} ${esc(c)}</b><div>${S.mules.length?S.mules.map((m,i)=>`<button type="button" class="mchip ${muleCats(m).includes(c)?'on':''}" style="--mc:${MCOL[i%7]}" data-togmule="${i}" data-cat="${esc(c)}" aria-pressed="${muleCats(m).includes(c)}">${muleCats(m).includes(c)?'✓ ':''}${esc(m.name||'(unnamed)')}</button>`).join(''):'<span class="small muted">Add a mule first</span>'}</div></div>`; }).join('')}</div></div>
   <div class="section panel" id="trialplan" style="border-left:4px solid var(--t-survey)"><div class="row" style="justify-content:space-between"><h3>🎟️ Next free ESO Plus trial – game plan</h3><button class="btn ghost sm" id="resettrial" type="button">Reset for next trial</button></div>
    <p class="small muted" style="margin:.3rem 0 .6rem">Trials happen a few times a year, last a few days to a week and are announced only shortly before. The last one ran 9–10 November 2026. Anything you put in the Craft Bag during a trial stays there for good – you just can’t add more once it ends.</p>
    <div class="grid g2">${TRIAL.map(([ph,items],pi)=>`<div class="tile" style="--tc:${['#3A92FF','#2DC50E','#CCAA1A','#E0645A'][pi]};display:block"><b>${['⏳','🚀','🌾','🔚'][pi]} ${esc(ph)}</b><ul class="plain">${items.map(([id,txt])=>`<li class="tsk"><input type="checkbox" data-trial="${id}" ${S.trial[id]?'checked':''} aria-label="${esc(txt)}"><span style="${S.trial[id]?'text-decoration:line-through;color:var(--muted)':''}">${esc(txt)}</span></li>`).join('')}</ul></div>`).join('')}</div></div>
@@ -958,7 +969,7 @@ A.storage=app=>{
       m.cats=t.checked?CATS.filter(x=>x===c||cs.includes(x)):cs.filter(x=>x!==c); save(); render(); }
     if(t.dataset&&t.dataset.trial!==undefined){ if(t.checked) S.trial[t.dataset.trial]=true; else delete S.trial[t.dataset.trial]; save(); render(); } });
   app.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.note){ if(t.value) S.notes[t.dataset.note]=t.value; else delete S.notes[t.dataset.note]; save(); } });
-  app.addEventListener('click',e=>{ const b=e.target.closest('[data-delmule]'); if(b){ S.mules.splice(+b.dataset.delmule,1); save(); render(); } if(e.target.id==='addmule'){ S.mules.push({name:'',holds:'',cats:[],used:'',max:''}); save(); render(); } if(e.target.id==='resettrial'){ S.trial={}; save(); render(); toast('Trial checklist reset.'); } });
+  app.addEventListener('click',e=>{ const tg=e.target.closest('[data-togmule]'); if(tg){ const m=S.mules[+tg.dataset.togmule]; const cs=muleCats(m); const c=tg.dataset.cat; m.cats=cs.includes(c)?cs.filter(x=>x!==c):CATS.filter(x=>x===c||cs.includes(x)); save(); render(); return; } const b=e.target.closest('[data-delmule]'); if(b){ S.mules.splice(+b.dataset.delmule,1); save(); render(); } if(e.target.id==='addmule'){ S.mules.push({name:'',holds:'',cats:[],used:'',max:''}); save(); render(); } if(e.target.id==='resettrial'){ S.trial={}; save(); render(); toast('Trial checklist reset.'); } });
 };
 
 /* ---- Glyphs ---- */
@@ -1074,6 +1085,7 @@ A.tips=app=>{ app.addEventListener('click',e=>{ const b=e.target.closest('[data-
 
 /* ---- Abilities ---- */
 let abF={line:'',q:''};
+const nf=x=>String(x).replace(/\b\d{4,}\b/g,n=>(+n).toLocaleString('en-US'));
 R.abilities=()=>{ const lines=[...new Set(DATA.abilities.map(a=>a.line))];
   return `<h2>🌀 Ability reference</h2><p class="lede">${DATA.abilities.length} skills from your saved ability data. Numbers in the descriptions are example values – they scale with your stats and change with patches.</p>
   <div class="controls"><label>Skill line<select id="al"><option value="">All</option>${lines.map(l=>`<option ${l===abF.line?'selected':''}>${esc(l)}</option>`).join('')}</select></label><label>Search<input type="search" id="aq" value="${esc(abF.q)}" placeholder="name or effect"></label></div>
@@ -1081,7 +1093,7 @@ R.abilities=()=>{ const lines=[...new Set(DATA.abilities.map(a=>a.line))];
 A.abilities=app=>{ const resC={Magicka:'var(--dc)',Stamina:'var(--ok)',Ultimate:'var(--brass)'};
   const upd=()=>{ const q=abF.q.toLowerCase(); $('#abody',app).innerHTML=DATA.abilities.filter(a=>(!abF.line||a.line===abF.line)&&(!q||(a.name+' '+a.desc+' '+a.base).toLowerCase().includes(q))).map(a=>`<tr class="${chk(a.id)?'done':''}"><td class="c tick">${cb(a.id,a.name)}</td>
    <td><b>${esc(a.name)}</b>${a.ult?' <span class="chip q legendary">Ultimate</span>':''}${a.base?`<br><span class="small muted">morph of ${esc(a.base)}</span>`:''}</td><td>${esc(a.line)}</td>
-   <td><span class="chip" style="color:${resC[a.res]};border-color:${resC[a.res]}">${esc(a.cost)} ${esc(a.res)}</span></td><td class="small">${esc([a.range,a.radius?('radius '+a.radius):'',a.target].filter(Boolean).join(', '))}</td><td class="wide small">${esc(a.desc)}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">No abilities match.</td></tr>`; };
+   <td><span class="chip" style="color:${resC[a.res]};border-color:${resC[a.res]}">${esc(a.cost)} ${esc(a.res)}</span></td><td class="small">${esc([a.range,a.radius?('radius '+nf(String(a.radius))):'',a.target].filter(Boolean).join(', '))}</td><td class="wide small">${esc(nf(a.desc))}</td></tr>`).join('')||`<tr><td colspan="6" class="empty">No abilities match.</td></tr>`; };
   $('#al',app).addEventListener('change',e=>{ abF.line=e.target.value; upd(); }); $('#aq',app).addEventListener('input',e=>{ abF.q=e.target.value; upd(); }); upd(); };
 
 /* ---- Archive ---- */
@@ -1276,8 +1288,8 @@ Object.entries(COMBO).forEach(([name,subs])=>{
 
 R.archive=()=>`<h2>🗄️ Archive</h2><div class="callout">The Champion Point system below was replaced in 2021. Kept for reference only – today’s thief perks (Infamous, Cutpurse’s Art, Treasure Hunter) live in the green Craft tree.</div>
   <div class="section"><h3>⭐ Old Champion Point stars</h3><div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th>Constellation</th><th>Star</th><th class="n">Points seen</th><th>Effect</th></tr></thead><tbody>
-  ${DATA.cp.map(c=>`<tr><td>${esc(c.con)}</td><td><b>${esc(c.star)}</b></td><td class="n">${esc(c.pts)}</td><td class="small">${esc(c.desc)}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="section"><h3>✨ Buffs & effects</h3><div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th>Buff</th><th>What it does</th></tr></thead><tbody>${DATA.buffs.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td class="small">${esc(b.effect)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  ${DATA.cp.map(c=>`<tr><td>${esc(c.con)}</td><td><b>${esc(c.star)}</b></td><td class="n">${esc(c.pts)}</td><td class="small">${esc(nf(c.desc))}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="section"><h3>✨ Buffs & effects</h3><div class="tablewrap" style="margin-top:.5rem"><table><thead><tr><th>Buff</th><th>What it does</th></tr></thead><tbody>${DATA.buffs.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td class="small">${esc(nf(b.effect))}</td></tr>`).join('')}</tbody></table></div></div>`;
 
 /* ---- Backup ---- */
 function download(name,text,type){ const blob=new Blob([text],{type:type||'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
