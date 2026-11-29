@@ -240,6 +240,28 @@ tr[class*="rt-"] td.strike{ border-left:6px solid var(--rc) }
 .cathead{ display:grid; grid-template-columns:11.5rem 1fr; gap:.5rem; align-items:center; padding:.45rem .2rem; border-bottom:1px solid var(--line) }
 .cathead.empty b{ opacity:.6 }
 @media (max-width:640px){ .cathead{ grid-template-columns:1fr } }
+.qgrp{ border-radius:14px; border:1px solid var(--line); border-left:6px solid var(--gc); background:var(--surface) }
+.qgrp>summary{ display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.7rem .9rem; cursor:pointer; font-weight:800; font-size:1.1rem; list-style:none }
+.qareas{ display:grid; gap:.6rem; padding:.2rem .7rem .8rem }
+.qarea{ border-radius:12px; border:1px solid var(--line); background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 12%,var(--surface2)),var(--surface2)) }
+.qarea>summary{ display:flex; justify-content:space-between; align-items:center; gap:.6rem; padding:.55rem .8rem; cursor:pointer; list-style:none }
+.qarea.done>summary b::after{ content:' ✓'; color:var(--ok) }
+.qprog{ display:flex; align-items:center; gap:.5rem; flex:none }
+.qtrack{ width:90px; height:8px; border-radius:6px; background:var(--line); overflow:hidden } .qbar{ display:block; height:100%; background:var(--ok); width:0 }
+.qabody{ padding:.2rem .8rem .8rem }
+.qqs{ display:grid; gap:.4rem; margin-top:.6rem }
+.qq{ border-radius:10px; border:1px solid var(--line); background:var(--surface) } .qq.done{ opacity:.6 }
+.qq>summary{ display:flex; justify-content:space-between; gap:.5rem; padding:.45rem .7rem; cursor:pointer; list-style:none; font-weight:700 }
+.qbody{ padding:.2rem .7rem .7rem }
+.qlist{ list-style:none; margin:.3rem 0 0; padding:0; display:grid; gap:.35rem }
+.qs{ display:grid; grid-template-columns:1fr auto; gap:.15rem .5rem; padding:.4rem .5rem; border-radius:10px; background:var(--surface2); border:1px solid transparent }
+.qs.done{ opacity:.5 } .qs.done .qt{ text-decoration:line-through }
+.qs.qhere{ border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent) }
+.qline{ display:flex; gap:.5rem; align-items:flex-start; cursor:pointer } .qline input{ margin-top:.25rem; flex:none }
+.qm{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:.4rem .8rem; align-items:center; font-size:.85rem; color:var(--muted); padding-left:1.7rem }
+.qm .minimap{ width:30px; height:30px } .qtip{ color:var(--ink) }
+.qupto{ align-self:start; white-space:nowrap; grid-column:2; grid-row:1 } @media (max-width:560px){ .qupto{ grid-column:1; grid-row:3; justify-self:start; margin-left:1.7rem } .qs{ grid-template-columns:1fr } } .qline{ grid-column:1; grid-row:1; display:flex; width:100%; min-width:0 } .qt{ flex:1; min-width:0; display:block } .qi{ flex:none } .qm{ grid-row:2 }
+.qgrp>summary::-webkit-details-marker,.qarea>summary::-webkit-details-marker,.qq>summary::-webkit-details-marker{ display:none }
 .icons{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:.6rem }
 .icon{ display:grid; grid-template-columns:48px 1fr auto; gap:.6rem; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.5rem }
 .icon .tile{ width:48px; height:48px; border-radius:10px; background:#E9E2D0; display:grid; place-items:center }
@@ -295,7 +317,7 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
     </select>
   </div>
   <nav class="tabs" aria-label="Sections">
-    <div class="grp plan"><a href="#home"><i class="ni">🏠</i>Home</a><a href="#leveling"><i class="ni">📈</i>Leveling</a><a href="#zones"><i class="ni">🗺️</i>Zones &amp; map</a></div>
+    <div class="grp plan"><a href="#home"><i class="ni">🏠</i>Home</a><a href="#leveling"><i class="ni">📈</i>Leveling</a><a href="#quests"><i class="ni">📖</i>Quest guide</a><a href="#zones"><i class="ni">🗺️</i>Zones &amp; map</a></div>
     <div class="grp thief"><a href="#guilds"><i class="ni">🗡️</i>Guilds &amp; Kari</a><a href="#thieving"><i class="ni">💰</i>Thieving</a><a href="#digs"><i class="ni">🧭</i>Treasure maps</a></div>
     <div class="grp ref"><a href="#buildtips"><i class="ni">⚔️</i>Build &amp; tips</a><a href="#storage"><i class="ni">🎒</i>Storage</a><a href="#crafting"><i class="ni">⚒️</i>Crafting</a><a href="#traders"><i class="ni">🏪</i>Traders</a><a href="#reference"><i class="ni">📚</i>Reference</a></div>
     <div class="grp backup track"><a href="#progress"><i class="ni">✅</i>Progress</a><a href="#log"><i class="ni">📝</i>Loot log</a><a href="#backup"><i class="ni">💾</i>Backup</a></div>
@@ -311,8 +333,9 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '2.0.8';
+const VERSION = '2.0.9';
 const CHANGELOG = [
+ ['2.0.9','29 Nov 2026',['New Quest guide tab: every quest on your route step by step (about 17,000 steps), in the order to do them – Dark Brotherhood, Thieves Guild, all Pact zones, Vvardenfell, Greymoor, Markarth, Summerset, Coldharbour and the optional chapters','Every guild, zone and quest is collapsible; each step has a tick, map coordinates and a position square; ✔ up to here catches you up in one click; Jump to next step','My route steps open straight into their quest guide','Data from the open-source Community Leveling Guides, filtered for the Ebonheart Pact. Guides load from the new guides folder – upload it with index.html']],
  ['2.0.8','28 Nov 2026',['Storage: mules and Where things live merged into one panel – a card per mule (name, slots, fullness) and a chip for every mule under each category; click a chip to assign it and it lights up bold with a tick','Ability reference: 4+ digit numbers in descriptions and radius now have thousands separators (4,560 not 4560)','Archive: Champion Point and buff numbers now have thousands separators too','Mule data unchanged']],
  ['2.0.7','28 Nov 2026',['Icons on every page and section heading, with a coloured underline on page titles','Treasure maps and Guild traders: coloured edge on each row (by map/survey/clue type; hubs green, refuges red)','Pickpocketing NPC list: coloured edge by ease (green easy, brass medium, red hard)','Ticks, filters and saved data unchanged']],
  ['2.0.6','28 Nov 2026',['My route: step tracker across the top, numbered step cards, Get there and Stop when boxes','Leveling: XP sources, tips and your thief route are icon tiles; alliance order is coloured zone chips; every-zone list is tiles with a How to get there dropdown','Ticks and saved data unchanged']],
@@ -333,7 +356,7 @@ const CHANGELOG = [
  ['1.1','27 Nov 2026',['Zone dropdown added','Anvil Outlaws Refuge moved to Gold Coast']],
  ['1.0','27 Nov 2026',['First web version: Zone guide, worth-it flags, themes, loot log, backups']]];
 const TRACKERS=['progress','log'];
-const VIEWS = ['home','leveling','zones','guilds','thieving','digs','buildtips','storage','crafting','traders','reference','progress','log','backup'];
+const VIEWS = ['home','leveling','quests','zones','guilds','thieving','digs','buildtips','storage','crafting','traders','reference','progress','log','backup'];
 const ALIAS={route:'leveling',levelref:'leveling',map:'zones',zone:'zones',guildsx:'guilds',kari:'guilds',pickpocket:'thieving',values:'thieving',refuges:'thieving',build:'buildtips',tips:'buildtips',glyphs:'reference',icons:'reference',abilities:'reference',archive:'reference',daily:'progress',progressx:'progress',craftpro:'crafting',craftmats:'crafting',craftmake:'crafting'};
 const COMBO={leveling:[['route','My route'],['levelref','Leveling guide']],zones:[['map','World map'],['zone','Zone guide']],guilds:[['guildsx','Thief & Assassin'],['kari','Kari’s Hit List']],
  thieving:[['pickpocket','Pickpocketing'],['values','Loot values'],['refuges','Outlaws Refuges']],buildtips:[['build','Build guide'],['tips','Tips']],
@@ -405,7 +428,7 @@ function renderNow(){
   const v=current();
   document.querySelectorAll('nav.tabs a').forEach(a=>{ if(a.getAttribute('href')==='#'+v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const host=$('#app');
-  host.dataset.ticks=(TRACKERS.includes(v)||v==='storage'||v==='guilds'||v==='leveling'||S.settings.ticks)?'on':'off';
+  host.dataset.ticks=(TRACKERS.includes(v)||v==='storage'||v==='guilds'||v==='leveling'||v==='quests'||S.settings.ticks)?'on':'off';
   host.innerHTML='<div class="view">'+(R[v]||R.home)()+'</div>';
   const app=host.firstElementChild;
   if(A[v]) A[v](app);
@@ -532,7 +555,7 @@ R.home=()=>{
   const byZone={}; S.log.forEach(e=>{ byZone[e.zone]=(byZone[e.zone]||0)+entryTotal(e); });
   const digs=DATA.dig.filter(d=>d.zone===z), kari=DATA.kari.filter(k=>k.zone===z), spots=DATA.spots.filter(s=>s.zone===z),
         refs=DATA.refuges.filter(r=>r.zone===z), trs=DATA.traders.filter(t=>t.zone===z);
-  const CI={"#zone": "📍", "#pickpocket": "🫳", "#values": "💎", "#kari": "🏺", "#digs": "🧭", "#refuges": "🏚️", "#build": "⚔️", "#storage": "🎒", "#traders": "🏪", "#tips": "💡", "#glyphs": "✨", "#icons": "🗺️", "#map": "🗺️", "#leveling": "📈", "#guilds": "🗡️", "#crafting": "⚒️"};
+  const CI={"#zone": "📍", "#pickpocket": "🫳", "#values": "💎", "#kari": "🏺", "#digs": "🧭", "#refuges": "🏚️", "#build": "⚔️", "#storage": "🎒", "#traders": "🏪", "#tips": "💡", "#glyphs": "✨", "#icons": "🗺️", "#map": "🗺️", "#leveling": "📈", "#guilds": "🗡️", "#crafting": "⚒️", "#quests": "📖"};
   const card=(href,title,body,color)=>`<a class="panel refcard" href="${href}" style="border-top:4px solid ${color};--pc:${color}"><h3><span class="ci">${CI[href]||''}</span>${title}</h3><div class="small">${body}</div></a>`;
   return `
   <section class="hero zone-${alClass(reg)}">
@@ -579,6 +602,7 @@ R.home=()=>{
       ${card('#build','Build guide','Thief build goals, gear and what’s changed since the guide was written.','var(--accent)')}
       ${card('#storage','Storage planner','Every way to add storage on a free account, in the best order.','var(--t-survey)')}
       ${card('#traders','Guild traders',`${DATA.traders.length} traders by zone, with the big hubs marked.`,'var(--g-ref)')}
+      ${card('#quests','Quest guide','Every quest on your route, step by step, with coordinates and ticks.','#3A92FF')}
       ${card('#crafting','Crafting','Which professions to train, what materials to keep and what crafts what.','#D2693C')}
       ${card('#tips','Tips',`${DATA.tips.length} tips, filterable by Thief, Storage, Travel and more.`,'var(--t-clue)')}
       ${card('#glyphs','Glyph calculator','Enchanting inspiration for every glyph and quality.','var(--brass)')}
@@ -1069,6 +1093,47 @@ R.craftmake=()=>`<h2>🔗 What crafts what</h2><p class="lede">Raw material to f
   <div class="panel" style="border-top:5px solid var(--q-epic)"><b>🎨 Motifs</b><p class="small">Set how crafted gear looks. Spare ones sell.</p></div></div></div>
  <div class="section"><h3>🔗 Related</h3><div class="row"><a class="btn ghost sm" href="#glyphs">Glyph calculator</a><a class="btn ghost sm" href="#storage">Storage planner</a><a class="btn ghost sm" href="#traders">Guild traders</a></div></div>`;
 
+/* ---- Quest guide ---- */
+const QG=window.QG={d:{},w:{},l:{},reg(slug,d){ QG.d[slug]=d; (QG.w[slug]||[]).splice(0).forEach(f=>f(true)); },
+ load(slug,cb){ if(QG.d[slug]) return cb(true); (QG.w[slug]=QG.w[slug]||[]).push(cb); if(QG.l[slug]) return; QG.l[slug]=1; const s=document.createElement('script'); s.src='guides/'+slug+'.js'; s.onerror=()=>{ QG.l[slug]=0; (QG.w[slug]||[]).splice(0).forEach(f=>f(false)); }; document.head.appendChild(s); }};
+const QGROUPS=[["Guild stories", "🗡️", "#E0645A", [["db", "Dark Brotherhood", "Gold Coast – Voices in the Dark onward", 395], ["tg", "Thieves Guild", "Hew’s Bane – Partners in Crime onward", 469]]], ["Ebonheart Pact zones", "🏔️", "#3A92FF", [["bleakrock", "Bleakrock Isle", "Starter island", 122], ["balfoyen", "Bal Foyen", "Starter island", 57], ["stonefalls", "Stonefalls", "Davon’s Watch – includes Fighters and Mages Guild quests", 843], ["deshaan", "Deshaan", "Mournhold and the Telvanni", 776], ["shadowfen", "Shadowfen", "Stormhold, the Argonians", 817], ["eastmarch", "Eastmarch", "Windhelm and the Stormfist", 780], ["rift", "The Rift", "Riften – 5 Kari relics, free coffer at level 18", 892]]], ["Owned expansions", "📚", "#A02EF7", [["vvardenfell", "Vvardenfell", "Morrowind", 1274], ["skyrim", "Western Skyrim", "Greymoor – free", 1038], ["reach", "The Reach", "Markarth – free", 661], ["summerset", "Summerset", "Summerset Isles", 1461]]], ["Main story", "🌑", "#CCAA1A", [["coldharbour", "Coldharbour", "Main story and Coldharbour quests", 771]]], ["Optional owned zones", "✨", "#2DC50E", [["nelsweyr", "Northern Elsweyr", "Elsweyr chapter", 1076], ["selsweyr", "Southern Elsweyr", "Elsweyr chapter", 816], ["blackwood", "Blackwood", "Blackwood chapter", 949], ["highisle", "High Isle & Amenos", "High Isle chapter", 773], ["galen", "Galen & Y’ffelon", "High Isle chapter", 758], ["telvanni", "Telvanni Peninsula", "Necrom chapter", 1096]]]];
+const QROUTE=[['stonefalls'],['db'],['tg'],[],['stonefalls','deshaan','shadowfen','eastmarch','rift'],['vvardenfell'],['skyrim','reach'],['summerset'],['coldharbour'],['nelsweyr','selsweyr','blackwood','highisle','galen','telvanni']];
+const QOPEN=new Set(), QAOPEN=new Set(), QGOPEN=new Set(['Guild stories']); let qgGoto=null;
+const qgKey=(slug,n)=>'qg:'+slug+':'+n;
+const qgDone=slug=>{ const p='qg:'+slug+':'; let c=0; for(const k in S.checks) if(k.startsWith(p)) c++; return c; };
+const qIcon=t=>/^Talk/.test(t)?'💬':/^Kill/.test(t)?'⚔️':/^Accept/.test(t)?'📜':/^Turn in/.test(t)?'✅':/^Use wayshrine/.test(t)?'⛩️':/^(Travel|Go |Enter|Follow|Return|Head)/.test(t)?'🧭':/^Open/.test(t)?'🗺️':'🔹';
+function qgPrep(slug){ const D=QG.d[slug]; if(D.o) return D; let n=0; D.o=D.g.map(q=>{ const s=n; n+=q[1].length; return s; }); D.n=n; return D; }
+function qgStep(slug,D,gi,si){ const n=D.o[gi]+si, it=D.g[gi][1][si], k=qgKey(slug,n), d=chk(k), g=it[1];
+  return `<li class="qs ${d?'done':''}" data-n="${n}"><label class="qline"><input type="checkbox" data-check="${k}" data-qg="1" ${d?'checked':''} aria-label="Step ${n+1}"><span class="qi">${qIcon(it[0])}</span><span class="qt">${it[0]}</span></label>${g||it[2]?`<div class="qm">${g?`<span class="minimap" title="Position on the map"><i style="left:${g[1]}%;top:${g[2]}%"></i></span><span>📍 <b>${esc(D.m[g[0]])}</b> ${g[1]}, ${g[2]}</span>`:''}${it[2]?`<span class="qtip">💡 ${it[2]}</span>`:''}</div>`:''}<button class="btn ghost sm qupto" data-upto="${n}" type="button" title="Tick this step and every step before it">✔ up to here</button></li>`; }
+function qgBody(slug,D,gi){ return `<div class="row" style="margin:.2rem 0"><button class="btn ghost sm" data-qall="${gi}" type="button">Tick whole quest</button><button class="btn ghost sm" data-qnone="${gi}" type="button">Untick</button></div><ol class="qlist">${D.g[gi][1].map((_,si)=>qgStep(slug,D,gi,si)).join('')}</ol>`; }
+function qgQuest(slug,D,gi){ const q=D.g[gi], n0=D.o[gi]; let d=0; for(let si=0;si<q[1].length;si++) if(chk(qgKey(slug,n0+si))) d++; const open=QOPEN.has(slug+':'+gi);
+  return `<details class="qq ${d===q[1].length?'done':''}" data-gi="${gi}" ${open?'open':''}><summary><span class="qn">${esc(q[0])}</span><span class="chip qc">${d}/${q[1].length}</span></summary><div class="qbody">${open?qgBody(slug,D,gi):''}</div></details>`; }
+function qgNext(slug,D){ for(let n=0;n<D.n;n++) if(!chk(qgKey(slug,n))){ let gi=D.o.length-1; while(D.o[gi]>n) gi--; return [gi,n]; } return null; }
+function qgPaint(el){ const slug=el.dataset.slug, D=qgPrep(slug), nx=qgNext(slug,D);
+  el.querySelector('.qabody').innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:wrap"><div class="qnext">${nx?'<b>Next:</b> '+esc(D.g[nx[0]][0]):'✅ Area complete'}</div>${nx?'<button class="btn sm" data-qjump type="button">▶ Jump to next step</button>':''}</div><div class="qqs">${D.g.map((_,gi)=>qgQuest(slug,D,gi)).join('')}</div>`;
+  qgCounts(el.closest('.view')); }
+function qgOpenArea(el){ if(el.dataset.p) return; el.dataset.p='1'; const body=el.querySelector('.qabody'); body.innerHTML='<p class="muted small">Loading…</p>';
+  QG.load(el.dataset.slug,ok=>{ if(ok) qgPaint(el); else { el.dataset.p=''; body.innerHTML='<div class="callout">Couldn’t load this guide. The <b>guides</b> folder has to be uploaded next to index.html on GitHub.</div>'; } }); }
+function qgCounts(view){ if(!view) return; view.querySelectorAll('details.qarea').forEach(a=>{ const t=+a.dataset.tot, d=Math.min(t,qgDone(a.dataset.slug)); a.querySelector('.qacnt').textContent=d+' / '+t; a.querySelector('.qbar').style.width=(t?d/t*100:0)+'%'; a.classList.toggle('done',d>=t); });
+  view.querySelectorAll('details.qgrp').forEach(g=>{ let t=0,d=0; g.querySelectorAll('details.qarea').forEach(a=>{ t+=+a.dataset.tot; d+=Math.min(+a.dataset.tot,qgDone(a.dataset.slug)); }); g.querySelector('.qgcnt').textContent=d+' / '+t; }); }
+R.quests=()=>`<h2>📖 Quest guide</h2><p class="lede">Every quest on your route, step by step, in the order to do them. Tick steps as you go – “✔ up to here” catches you up in one click. Coordinates are map percentages; the little square shows roughly where on the map.</p>
+  <div class="callout small">Steps come from the open-source Community Leveling Guides (Zygor-derived, MIT-style licence), filtered for the Ebonheart Pact. <b>Daggerfall Thieves Guild</b> (The Codex Caper → Wolf Trap) isn’t in that data, so it isn’t here yet.</div>
+  ${QGROUPS.map(([gt,ic,col,areas])=>`<details class="qgrp section" style="--gc:${col}" ${QGOPEN.has(gt)?'open':''} data-g="${esc(gt)}"><summary><span>${ic} ${esc(gt)}</span><span class="chip qgcnt"></span></summary>
+   <div class="qareas">${areas.map(([slug,title,blurb,tot])=>`<details class="qarea" data-slug="${slug}" data-tot="${tot}" ${QAOPEN.has(slug)?'open':''}><summary><span><b>${esc(title)}</b><br><span class="small muted">${esc(blurb)}</span></span><span class="qprog"><span class="qacnt chip"></span><span class="qtrack"><span class="qbar"></span></span></span></summary><div class="qabody"></div></details>`).join('')}</div></details>`).join('')}`;
+A.quests=app=>{ if(qgGoto){ const ls=qgGoto; qgGoto=null; QAOPEN.add(ls[0]); const g=QGROUPS.find(x=>x[3].some(a=>a[0]===ls[0])); if(g){ QGOPEN.add(g[0]); const ge=app.querySelector('details.qgrp[data-g="'+g[0].replace(/"/g,'\\"')+'"]'); if(ge) ge.open=true; } const ae=app.querySelector('details.qarea[data-slug="'+ls[0]+'"]'); if(ae){ ae.open=true; setTimeout(()=>ae.scrollIntoView({block:'start'}),50); } }
+  qgCounts(app); app.querySelectorAll('details.qarea[open]').forEach(qgOpenArea);
+  app.addEventListener('toggle',e=>{ const t=e.target; if(!t.matches) return;
+    if(t.matches('details.qgrp')){ t.open?QGOPEN.add(t.dataset.g):QGOPEN.delete(t.dataset.g); }
+    else if(t.matches('details.qarea')){ if(t.open){ QAOPEN.add(t.dataset.slug); qgOpenArea(t); } else QAOPEN.delete(t.dataset.slug); }
+    else if(t.matches('details.qq')){ const a=t.closest('.qarea'), key=a.dataset.slug+':'+t.dataset.gi; if(t.open){ QOPEN.add(key); const b=t.querySelector('.qbody'); if(!b.children.length) b.innerHTML=qgBody(a.dataset.slug,QG.d[a.dataset.slug],+t.dataset.gi); } else QOPEN.delete(key); } },true);
+  app.addEventListener('change',e=>{ const t=e.target; if(!t.matches('input[data-qg]')) return; const li=t.closest('li'); li.classList.toggle('done',t.checked); const q=t.closest('details.qq'), inp=q.querySelectorAll('input[data-qg]'), d=[...inp].filter(x=>x.checked).length; q.querySelector('.qc').textContent=d+'/'+inp.length; q.classList.toggle('done',d===inp.length);
+    const a=t.closest('.qarea'); setTimeout(()=>{ const D=QG.d[a.dataset.slug], nx=qgNext(a.dataset.slug,D); a.querySelector('.qnext').innerHTML=nx?'<b>Next:</b> '+esc(D.g[nx[0]][0]):'✅ Area complete'; qgCounts(app); },0); });
+  app.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.closest('details.qarea'); if(!a) return; const slug=a.dataset.slug, D=QG.d[slug];
+    if(b.dataset.upto!==undefined){ const n=+b.dataset.upto; for(let i=0;i<=n;i++) S.checks[qgKey(slug,i)]=true; save(); qgPaint(a); }
+    else if(b.dataset.qall!==undefined||b.dataset.qnone!==undefined){ const gi=+(b.dataset.qall??b.dataset.qnone), on=b.dataset.qall!==undefined; for(let si=0;si<D.g[gi][1].length;si++){ const k=qgKey(slug,D.o[gi]+si); if(on) S.checks[k]=true; else delete S.checks[k]; } save(); qgPaint(a); }
+    else if(b.dataset.qjump!==undefined){ const nx=qgNext(slug,D); if(!nx) return; QOPEN.add(slug+':'+nx[0]); qgPaint(a); const li=a.querySelector('li[data-n="'+nx[1]+'"]'); if(li){ li.scrollIntoView({block:'center'}); li.classList.add('qhere'); setTimeout(()=>li.classList.remove('qhere'),2500); } } }); };
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgopen]'); if(!b) return; qgGoto=b.dataset.qgopen.split(','); if(location.hash==='#quests') render(); else location.hash='#quests'; });
+
 /* ---- Map icons ---- */
 R.icons=()=>`<h2>🗺️ Map icon legend</h2><p class="lede">The ${DATA.icons.length} icons from your saved TESO Wiki page (2014). Newer icons like Outlaws Refuges and houses aren’t on it.</p>
   <div class="icons">${DATA.icons.map(i=>`<div class="icon" style="grid-template-columns:48px 1fr"><span class="tile"><img src="${i.img}" alt=""></span><span><b>${esc(i.name)}</b><br><span class="small muted">${esc(i.meaning)}</span></span></div>`).join('')}</div>`;
@@ -1270,7 +1335,7 @@ R.route=()=>{ const {st,cur}=routeState(); const all=st.reduce((a,x)=>a+x.total,
      <div class="rbox" style="--tc:#3A92FF;margin-top:.5rem"><span>🧭</span><span><b>Get there:</b> ${esc(s.go)}</span></div>
      <ul class="plain" style="margin-top:.5rem">${s.tasks.map(([id,txt])=>`<li class="tsk">${cb(id,txt,'data-rerender="1"')}<span style="${chk(id)?'text-decoration:line-through;color:var(--muted)':''}">${esc(txt)}</span></li>`).join('')}</ul>
      <div class="rbox" style="--tc:#E0645A"><span>🛑</span><span><b>Stop when:</b> ${esc(s.stop)} <span class="muted">· ${esc(s.why)}</span></span></div>
-     <div class="row" style="margin-top:.5rem"><a class="btn ghost sm" href="#zone" data-setzone="${esc(s.zone)}">📍 ${esc(s.zone)} guide</a><a class="btn ghost sm" href="#map" data-setzone="${esc(s.zone)}">🗺️ Map</a></div></div>`; }).join('')}</div>`; };
+     <div class="row" style="margin-top:.5rem">${QROUTE[i].length?`<button class="btn sm" data-qgopen="${QROUTE[i].join(',')}" type="button">📖 Quest-by-quest guide</button>`:'<span class="small muted">No step-by-step data for this step yet</span>'}<a class="btn ghost sm" href="#zone" data-setzone="${esc(s.zone)}">📍 ${esc(s.zone)} guide</a><a class="btn ghost sm" href="#map" data-setzone="${esc(s.zone)}">🗺️ Map</a></div></div>`; }).join('')}</div>`; };
 A.route=app=>{ app.querySelectorAll('[data-goto]').forEach(a=>a.addEventListener('click',e=>{ e.preventDefault(); const el=app.querySelector('#'+a.dataset.goto); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); })); };
 function routeHomeHTML(){ const {st,cur}=routeState(); const s=st[cur].s; const left=s.tasks.filter(t=>!chk(t[0])).slice(0,3);
   return `<div class="section panel keepticks" style="border-left:6px solid var(--g-thief)"><div class="row" style="justify-content:space-between"><h3>🗺️ Your route – Step ${cur+1}: ${esc(s.title)}</h3>${alChip(s.zone)}</div>

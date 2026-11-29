@@ -54,3 +54,8 @@ Some data predates recent game updates (Champion Points, set bonuses, newer zone
 ---
 
 *This is a fan-made project. Not affiliated with ZeniMax Online Studios or Bethesda. The Elder Scrolls® is a registered trademark of ZeniMax Media Inc.*
+
+
+## Quest guide data
+
+The `guides/` folder holds the step-by-step quest data (one file per area). Upload it next to `index.html`. Source: the open-source Community Leveling Guides for ESO (CGESO, MIT-style licence), filtered for the Ebonheart Pact.
