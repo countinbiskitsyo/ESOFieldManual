@@ -18,6 +18,7 @@ The Outlaw’s Codex is a one-page web app for players who love looting, stealin
 - **"Worth it" flags** — enter what your usual loot sells for, and any loot worth 300%+ more (adjustable) is highlighted so you know what's worth chasing.
 - **421 dig sites** — every known treasure map, crafting survey and Tales of Tribute clue location, with a mini-map showing where each spot is.
 - **Kari's Hit List** — all 16 legendary relics with exact locations, tracked as stolen and placed in the Thieves Den.
+- **Crafting** — which professions to train, colour-coded material ladders, trait gems, what to keep or sell, and what crafts what.
 - **Pickpocketing guide** — special loot by NPC type, proven hotspots and thief tips.
 - **Loot log** — record your finds; fence values are calculated automatically, including your Haggling and Infamous bonuses.
 - **Daily routine** — your to-do list resets itself every day.
