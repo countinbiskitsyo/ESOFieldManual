@@ -204,7 +204,7 @@ nav.tabs a .ni{ font-style:normal; margin-right:.25rem }
 .tiles{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:.6rem; margin-top:.6rem }
 .tile{ display:flex; gap:.6rem; align-items:flex-start; padding:.6rem .7rem; border-radius:12px; background:color-mix(in srgb,var(--tc,var(--accent)) 16%,var(--surface)); border:1px solid color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent) }
 .tile .ti{ font-size:1.6rem; line-height:1; flex:none }
-.tile b{ display:block } .tile .s{ font-size:.84rem; color:var(--muted) }
+.tile b{ display:block } .tile .s b{ display:inline } .tile .sk{ font-size:.9rem; margin:.25rem 0; color:var(--ink) } .tile .sk b{ display:inline } .tile .s{ font-size:.84rem; color:var(--muted) }
 .stat b{ display:block; font-size:1.6rem; font-variant-numeric:tabular-nums; line-height:1.1 }
 .stat{ align-items:center }
 .refcard{ background:linear-gradient(180deg,color-mix(in srgb,var(--pc,var(--accent)) 15%,var(--surface)),var(--surface) 72%) }
@@ -333,8 +333,9 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '2.0.13';
+const VERSION = '2.0.14';
 const CHANGELOG = [
+ ['2.0.14','30 Nov 2026',['Sorcerer guide: skills now listed as Skill line → Ability with morphs, a Destruction Staff AoE bar, why abilities may be missing at level 12 (skill-line rank unlocks, base names before morph at rank IV)']],
  ['2.0.13','30 Nov 2026',['Storage: Mules & where things live – category rows no longer look indented or nested, Used/Max boxes removed from mule cards, ticked mule chips now use the same tint as their card']],
  ['2.0.12','29 Nov 2026',['Quest guide: quests split across several parts (Signed in Blood and many others) now show “part N of M” plus whole-quest progress instead of looking like a 1-step quest']],
  ['2.0.11','29 Nov 2026',['Quest guide: added The Codex Caper (Daggerfall Thieves Guild opener) at the end of the Thieves Guild area. Steps from one outside walkthrough, no map coordinates – treat as unverified. Three Thieves in Daggerfall and later quests are not included']],
@@ -905,18 +906,22 @@ const SG=[
 ['tiles',[['⚔️','Fighters Guild','Passives for damage; skills like <b>Barbed Trap</b>, ultimate <b>Dawnbreaker</b> (Flawless Dawnbreaker). Max the line.'],['🔮','Mages Guild','<b>Magicka</b> and recovery passives; <b>Inner Light</b>. Max the line. (Mora’s Whisper mythic needs its book collection.)'],['🛡️','Undaunted','Unlocks monster-set pledges and <b>+6% Magicka/Health/Stamina</b> via the armor-weight passive. Do daily pledges.'],['🗡️','Thieves Guild','Your flavour: heists, fence, passives. Not damage, but it is your identity.'],['🌙','Dark Brotherhood','Skill line passives and an ultimate. Good “assassin” flavour.'],['🌀','Psijic Order','Summerset questline. Skill line passives that help this build.'],['🧪','Alchemy','<b>Medicinal Use</b> improves potions.'],['🚫','Vampire / Werewolf','Skip – you want to stay mortal. The Alcast vampire option is only +10% recovery; you do not need it.']]]
 ]],
 ['🎯','Skills (two bars)','#E0645A',[
-['h','Pure Sorcerer (recommended for dungeons)'],
-['skills',[['Bar 1 (front)',['Crystal Fragments (spammable)','Bound Armaments (use every 4th light attack)','Daedric Prey','Summon Volatile Familiar','Summon Twilight Matriarch (heal)','Ult: Flawless Dawnbreaker']],['Bar 2 (back)',['Blockade of Fire (Wall of Elements)','Hurricane','Lightning Flood','Summon Volatile Familiar','Summon Twilight Matriarch','Ult: Summon Charged Atronach']]]],
-['callout','Sources differ: one beginner guide uses <b>Unstable Wall of Elements, Lightning Flood, Haunting Curse, Elemental Drain, Power Surge, Hardened Ward, Crushing Shock</b> and the ult <b>Elemental Rage / Shooting Star</b>. Both are valid; the list above is the newer one. For <b>solo</b> or if you lack the pet, use <b>Inner Light</b> instead.'],
+['callout','<b>Why you don’t see them yet:</b> (1) Each ability unlocks at a <b>skill-line rank</b>, and at level 12 your lines are low. Dark Magic: <b>Crystal Shard rank 1, Encase rank 4, Rune Prison rank 20, Dark Exchange rank 30, Daedric Mines rank 42</b>. Other lines unlock the same way; open the skill line in game to see each lock. (2) You see the <b>base name</b> (Crystal Shard, Daedric Curse, Bound Armor, Lightning Form, Wall of Elements…). The names below are <b>morphs</b>: use the ability until it reaches <b>rank IV</b>, then pick the morph. (3) Put at least one skill from every line on a bar so that line gains XP.'],
+['h','Pure Sorcerer + Destruction Staff (recommended)'],
+['skills',[['Bar 1 – single target (staff)',['Dark Magic → Crystal Shard → <b>Crystal Fragments</b> (main spammable)','Daedric Summoning → Daedric Curse → <b>Daedric Prey</b>','Daedric Summoning → Bound Armor → <b>Bound Armaments</b>','Daedric Summoning → Summon Unstable Familiar → <b>Summon Volatile Familiar</b>','Daedric Summoning → Summon Winged Twilight → <b>Summon Twilight Matriarch</b> (heal)','Ultimate: Daedric Summoning → Summon Storm Atronach → <b>Summon Charged Atronach</b>']],['Bar 2 – AoE / trash (staff)',['Destruction Staff → Wall of Elements → <b>Elemental Blockade</b> (ground AoE; newer guides call it Blockade of Fire)','Destruction Staff → Impulse → <b>Elemental Ring</b> (AoE around you – fast pack clearing)','Storm Calling → Lightning Splash → <b>Lightning Flood</b> (ground AoE)','Storm Calling → Lightning Form → <b>Boundless Storm</b> (shock) or <b>Hurricane</b> (physical; many current guides use it)','Daedric Summoning → Summon Winged Twilight → <b>Summon Twilight Matriarch</b>','Ultimate: Destruction Staff → Elemental Storm → <b>Elemental Rage</b> (AoE)']]]],
+['h','Your AoE clearing kit'],
+['list',['<b>Wall of Elements</b> – drop on a pack, they stand in it.','<b>Impulse / Elemental Ring</b> – hits everything around you; best when you pull into the middle.','<b>Lightning Splash / Lightning Flood</b> – second ground AoE to stack with the wall.','<b>Lightning Form / Boundless Storm</b> – turn on before the pull; it zaps everything nearby.','<b>Elemental Storm</b> or <b>Charged Atronach</b> ultimate for big pulls.']],
+['h','Other useful picks'],
+['list',['Dark Magic → Dark Exchange (sustain, rank 30); Dark Magic → Encase / Rune Prison (utility).','Storm Calling → Mages’ Fury → <b>Mages’ Wrath</b> (execute for low-HP enemies); Storm Calling → Surge → <b>Critical Surge</b> / <b>Power Surge</b> (heal / buff).','Destruction Staff → Force Shock → <b>Crushing Shock</b> (interrupt + damage), Weakness to Elements → <b>Elemental Drain</b> (lowers resistances).','Destruction Staff passives: Tri Focus, Penetrating Magic, Elemental Force, Ancient Knowledge, Destruction Expert – level the line.','Sorcerer Class Mastery passives: Font of Power, Static Reverberation, Sphere of Influence, Calculated Defense, Conservation of Energy.']],
 ['h','Assassin flavour: subclass Nightblade (optional)'],
-['list',['Skill lines: <b>Daedric Summoning + Storm Calling + Assassination</b>.','Skills: <b>Concealed Weapon</b> (spammable), <b>Impale</b> (use under 25–30% enemy HP), <b>Relentless Focus</b>, Volatile Familiar, Twilight Tormentor/Matriarch, Flawless Dawnbreaker, Stampede, Carve, Barbed Trap, <b>Incapacitating Strike</b>.','Subclassing needs the right Chapter/patch – check that it is unlocked on your account before spending points.']],
-['callout','Twilight <b>Tormentor</b> is damage; Twilight <b>Matriarch</b> is the heal. Tormentor is best pre-cast; Matriarch for solo or an under-healed group.']
+['list',['Skill lines: <b>Daedric Summoning + Storm Calling + Assassination</b> (swap out Dark Magic).','Skills: <b>Assassination → Concealed Weapon</b> (spammable), <b>Impale</b> (below 25–30% enemy HP), <b>Relentless Focus</b>, <b>Incapacitating Strike</b>, plus the Daedric Summoning pets and Storm Calling AoE above.','Subclassing needs the right Chapter/patch – check that it is unlocked on your account before spending points.']],
+['callout','Twilight <b>Tormentor</b> is damage; Twilight <b>Matriarch</b> is the heal. Names come from ESO-Hub and the 2025–26 builds I checked; check your in-game tooltips, because morph names have been renamed in patches. Some sources call the old Dark Magic page outdated (2019).']
 ]],
 ['⚙️','Rotations','#FF8A1E',[
 ['h','Single target (boss)'],
-['steps',['<b>Pre-fight:</b> summon pets, Volatile Familiar, Hurricane.','<b>Opening:</b> Daedric Prey → swap bar → Blockade of Fire → Charged Atronach → swap back.','<b>Loop:</b> light attack → Crystal Fragments, repeat. Cast it <b>whenever its icon changes (proc)</b>.','Cast <b>Bound Armaments</b> every 4th light attack.','Recast Daedric Prey as it expires (it explodes twice).','<b>Heavy attack</b> to refill when low (double return on off-balance enemies).','Fire ultimates whenever they are ready.']],
+['steps',['<b>Pre-fight:</b> summon pets, Volatile Familiar, Boundless Storm.','<b>Opening:</b> Daedric Prey → swap bar → Wall of Elements → Charged Atronach → swap back.','<b>Loop:</b> light attack → Crystal Fragments, repeat. Cast it <b>whenever its icon changes (proc)</b>.','Cast <b>Bound Armaments</b> every 4th light attack.','Recast Daedric Prey as it expires (it explodes twice).','<b>Heavy attack</b> to refill when low (double return on off-balance enemies).','Fire ultimates whenever they are ready.']],
 ['h','AoE / trash packs'],
-['steps',['Hurricane + Lightning Flood on the group first.','Blockade of Fire at their feet.','Daedric Prey on the biggest target, then Crystal Fragments.','Use the Atronach ultimate on big pulls. Keep Grothdarr/Whorl-type cleave sets for large groups.']],
+['steps',['Boundless Storm (or Hurricane) + Lightning Flood on the group first; Impulse (Elemental Ring) when they are on you.','Wall of Elements (Elemental Blockade) at their feet.','Daedric Prey on the biggest target, then Crystal Fragments.','Use the Atronach ultimate on big pulls. Keep Grothdarr/Whorl-type cleave sets for large groups.']],
 ['callout','<b>Weaving:</b> light attack between every skill. This is the biggest DPS jump for new players.']
 ]],
 ['🛡️','Gear sets – what to chase','#A02EF7',[
@@ -944,7 +949,7 @@ R.sorc=()=>{ const row=(b)=>{ const t=b[0];
   if(t==='list') return `<ul class="plain">${b[1].map(x=>`<li>• ${x}</li>`).join('')}</ul>`;
   if(t==='steps') return `<ol class="small" style="padding-left:1.3rem;margin:.3rem 0">${b[1].map(x=>`<li style="margin:.2rem 0">${x}</li>`).join('')}</ol>`;
   if(t==='tiles') return `<div class="tiles">${b[1].map(([i,h,s])=>`<div class="tile"><span class="ti">${i}</span><div><b>${h}</b><span class="s">${s}</span></div></div>`).join('')}</div>`;
-  if(t==='skills') return `<div class="grid g2">${b[1].map(([n,a])=>`<div class="tile"><span class="ti">🎯</span><div><b>${n}</b>${a.map((x,i)=>`<div class="s">${i+1}. ${x}</div>`).join('')}</div></div>`).join('')}</div>`; return ''; };
+  if(t==='skills') return `<div class="grid g2">${b[1].map(([n,a])=>`<div class="tile"><span class="ti">🎯</span><div><b>${n}</b>${a.map((x,i)=>`<div class="sk">${i+1}. ${x}</div>`).join('')}</div></div>`).join('')}</div>`; return ''; };
   return `<h2>🔮 Sorcerer DPS guide</h2><p class="lede">Nord · magicka sorcerer · thief/assassin · mortal. Tap a section to open it.</p>`+
   SG.map(([ic,t,c,bl],i)=>`<details class="panel" style="margin:.5rem 0;border-left:6px solid ${c}" ${i===0?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:1.05rem">${ic} ${t}</summary>${bl.map(row).join('')}</details>`).join(''); };
 
