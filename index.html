@@ -333,8 +333,10 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '2.0.9';
+const VERSION = '2.0.11';
 const CHANGELOG = [
+ ['2.0.11','29 Nov 2026',['Quest guide: added The Codex Caper (Daggerfall Thieves Guild opener) at the end of the Thieves Guild area. Steps from one outside walkthrough, no map coordinates – treat as unverified. Three Thieves in Daggerfall and later quests are not included']],
+ ['2.0.10','29 Nov 2026',['New Sorcerer DPS guide at the top of Build & tips: Nord magicka sorcerer, thief/assassin, mortal – level 12→50 plan, mundus, attributes, guilds, skills for both bars, single-target and AoE rotations, gear sets, passives, CP, dungeon basics. All sections collapsible']],
  ['2.0.9','29 Nov 2026',['New Quest guide tab: every quest on your route step by step (about 17,000 steps), in the order to do them – Dark Brotherhood, Thieves Guild, all Pact zones, Vvardenfell, Greymoor, Markarth, Summerset, Coldharbour and the optional chapters','Every guild, zone and quest is collapsible; each step has a tick, map coordinates and a position square; ✔ up to here catches you up in one click; Jump to next step','My route steps open straight into their quest guide','Data from the open-source Community Leveling Guides, filtered for the Ebonheart Pact. Guides load from the new guides folder – upload it with index.html']],
  ['2.0.8','28 Nov 2026',['Storage: mules and Where things live merged into one panel – a card per mule (name, slots, fullness) and a chip for every mule under each category; click a chip to assign it and it lights up bold with a tick','Ability reference: 4+ digit numbers in descriptions and radius now have thousands separators (4,560 not 4560)','Archive: Champion Point and buff numbers now have thousands separators too','Mule data unchanged']],
  ['2.0.7','28 Nov 2026',['Icons on every page and section heading, with a coloured underline on page titles','Treasure maps and Guild traders: coloured edge on each row (by map/survey/clue type; hubs green, refuges red)','Pickpocketing NPC list: coloured edge by ease (green easy, brass medium, red hard)','Ticks, filters and saved data unchanged']],
@@ -357,9 +359,9 @@ const CHANGELOG = [
  ['1.0','27 Nov 2026',['First web version: Zone guide, worth-it flags, themes, loot log, backups']]];
 const TRACKERS=['progress','log'];
 const VIEWS = ['home','leveling','quests','zones','guilds','thieving','digs','buildtips','storage','crafting','traders','reference','progress','log','backup'];
-const ALIAS={route:'leveling',levelref:'leveling',map:'zones',zone:'zones',guildsx:'guilds',kari:'guilds',pickpocket:'thieving',values:'thieving',refuges:'thieving',build:'buildtips',tips:'buildtips',glyphs:'reference',icons:'reference',abilities:'reference',archive:'reference',daily:'progress',progressx:'progress',craftpro:'crafting',craftmats:'crafting',craftmake:'crafting'};
+const ALIAS={route:'leveling',levelref:'leveling',map:'zones',zone:'zones',guildsx:'guilds',kari:'guilds',pickpocket:'thieving',values:'thieving',refuges:'thieving',sorc:'buildtips',build:'buildtips',tips:'buildtips',glyphs:'reference',icons:'reference',abilities:'reference',archive:'reference',daily:'progress',progressx:'progress',craftpro:'crafting',craftmats:'crafting',craftmake:'crafting'};
 const COMBO={leveling:[['route','My route'],['levelref','Leveling guide']],zones:[['map','World map'],['zone','Zone guide']],guilds:[['guildsx','Thief & Assassin'],['kari','Kari’s Hit List']],
- thieving:[['pickpocket','Pickpocketing'],['values','Loot values'],['refuges','Outlaws Refuges']],buildtips:[['build','Build guide'],['tips','Tips']],
+ thieving:[['pickpocket','Pickpocketing'],['values','Loot values'],['refuges','Outlaws Refuges']],buildtips:[['sorc','Sorcerer DPS guide'],['build','Build guide'],['tips','Tips']],
  reference:[['glyphs','Glyph calculator'],['icons','Map icons'],['abilities','Abilities'],['archive','Archive']],progress:[['progressx','Progress'],['daily','Daily routine']],
  crafting:[['craftpro','Professions'],['craftmats','Materials'],['craftmake','What crafts what']]};
 let pendingSub=null;
@@ -884,6 +886,66 @@ A.values=app=>{ const upd=()=>{ $('#bon',app).textContent='+'+fmt(bonus()*100)+'
   $('#hag',app).addEventListener('change',e=>{ S.settings.haggling=+e.target.value; save(); upd(); });
   $('#inf',app).addEventListener('change',e=>{ S.settings.infamous=e.target.checked; save(); upd(); }); upd(); };
 
+/* ---- Sorcerer DPS guide ---- */
+const SG=[
+['🧭','Read this first','#3A92FF',[
+['callout','Your build: <b>Nord · Magicka Sorcerer · mortal (no vampire, no werewolf)</b>, DPS in group dungeons, thief/assassin flavour on the side.'],
+['list',['<b>You are level 12.</b> Almost everything below only matters at <b>level 50 / Champion Points</b>. Until then: level fast, keep your gear current, learn your bars.','<b>Nord is not a magicka race.</b> It gives Health, Stamina and resistances, so you lose a few % damage next to High Elf / Dark Elf / Breton. It is still very playable – do not reroll over it. Read the Nord tooltips in game.','<b>Skill names and set numbers change every patch.</b> Sources used: Alcast, ArzyeL, Deltia, ESO-Hub (2025–26 builds). Where they disagree I say so. Always trust the in-game tooltip.']]
+]],
+['🪜','Level 12 → 50 plan','#2DC50E',[
+['steps',['<b>Attributes:</b> every point into <b>Magicka</b>. (Health is for tanks.)','<b>Weapon:</b> a <b>Destruction Staff</b> (Inferno or Lightning). Put points in Destruction Staff passives first – best returns while levelling.','<b>Bar 1 / Bar 2:</b> same staff both bars is fine. Slot your spammable (<b>Crystal Fragments</b>) plus a few DoTs; see Rotations below.','<b>Armor:</b> mostly <b>Light</b> (Light Armor line passives + Magicka). Wear gear that matches your level – replace it every ~5 levels or use level-scaled drops.','<b>Skill lines to level:</b> Dark Magic, Daedric Summoning, Storm Calling (Sorcerer) → Destruction Staff → Light Armor → Fighters Guild → Mages Guild → Undaunted → Thieves Guild / Dark Brotherhood.','<b>Food + drink:</b> always eat a Magicka food and keep a Magicka potion. Cheap and a visible damage gain.','<b>Level 50:</b> unlocks Champion Points. At 160 CP you are “dungeon ready”. See the CP section.']],
+['callout','Your Quest guide tab already covers the Fighters Guild / Mages Guild quests (Stonefalls), the Thieves Guild (Hew’s Bane) and the Dark Brotherhood – do those for the skill lines.']
+]],
+['🧬','Race, mundus, attributes','#CCAA1A',[
+['tiles',[['🛡️','Race','Nord – fine. Best magicka DPS races: High Elf, Dark Elf, Breton, Khajiit.'],['🪨','Mundus','<b>The Thief</b> (more crit) – thief-flavoured and top pick. <b>The Lover</b> (penetration) is the other common choice. Stones are on your map; use one.'],['🔷','Attributes','<b>All Magicka</b> (≈64 points at 50).'],['🧪','Consumables','Magicka food, Spell Power or Magicka potion. Witchmother’s Brew is the cheap early drink.']]]
+]],
+['🏰','Guilds & skill lines to get','#A02EF7',[
+['tiles',[['⚔️','Fighters Guild','Passives for damage; skills like <b>Barbed Trap</b>, ultimate <b>Dawnbreaker</b> (Flawless Dawnbreaker). Max the line.'],['🔮','Mages Guild','<b>Magicka</b> and recovery passives; <b>Inner Light</b>. Max the line. (Mora’s Whisper mythic needs its book collection.)'],['🛡️','Undaunted','Unlocks monster-set pledges and <b>+6% Magicka/Health/Stamina</b> via the armor-weight passive. Do daily pledges.'],['🗡️','Thieves Guild','Your flavour: heists, fence, passives. Not damage, but it is your identity.'],['🌙','Dark Brotherhood','Skill line passives and an ultimate. Good “assassin” flavour.'],['🌀','Psijic Order','Summerset questline. Skill line passives that help this build.'],['🧪','Alchemy','<b>Medicinal Use</b> improves potions.'],['🚫','Vampire / Werewolf','Skip – you want to stay mortal. The Alcast vampire option is only +10% recovery; you do not need it.']]]
+]],
+['🎯','Skills (two bars)','#E0645A',[
+['h','Pure Sorcerer (recommended for dungeons)'],
+['skills',[['Bar 1 (front)',['Crystal Fragments (spammable)','Bound Armaments (use every 4th light attack)','Daedric Prey','Summon Volatile Familiar','Summon Twilight Matriarch (heal)','Ult: Flawless Dawnbreaker']],['Bar 2 (back)',['Blockade of Fire (Wall of Elements)','Hurricane','Lightning Flood','Summon Volatile Familiar','Summon Twilight Matriarch','Ult: Summon Charged Atronach']]]],
+['callout','Sources differ: one beginner guide uses <b>Unstable Wall of Elements, Lightning Flood, Haunting Curse, Elemental Drain, Power Surge, Hardened Ward, Crushing Shock</b> and the ult <b>Elemental Rage / Shooting Star</b>. Both are valid; the list above is the newer one. For <b>solo</b> or if you lack the pet, use <b>Inner Light</b> instead.'],
+['h','Assassin flavour: subclass Nightblade (optional)'],
+['list',['Skill lines: <b>Daedric Summoning + Storm Calling + Assassination</b>.','Skills: <b>Concealed Weapon</b> (spammable), <b>Impale</b> (use under 25–30% enemy HP), <b>Relentless Focus</b>, Volatile Familiar, Twilight Tormentor/Matriarch, Flawless Dawnbreaker, Stampede, Carve, Barbed Trap, <b>Incapacitating Strike</b>.','Subclassing needs the right Chapter/patch – check that it is unlocked on your account before spending points.']],
+['callout','Twilight <b>Tormentor</b> is damage; Twilight <b>Matriarch</b> is the heal. Tormentor is best pre-cast; Matriarch for solo or an under-healed group.']
+]],
+['⚙️','Rotations','#FF8A1E',[
+['h','Single target (boss)'],
+['steps',['<b>Pre-fight:</b> summon pets, Volatile Familiar, Hurricane.','<b>Opening:</b> Daedric Prey → swap bar → Blockade of Fire → Charged Atronach → swap back.','<b>Loop:</b> light attack → Crystal Fragments, repeat. Cast it <b>whenever its icon changes (proc)</b>.','Cast <b>Bound Armaments</b> every 4th light attack.','Recast Daedric Prey as it expires (it explodes twice).','<b>Heavy attack</b> to refill when low (double return on off-balance enemies).','Fire ultimates whenever they are ready.']],
+['h','AoE / trash packs'],
+['steps',['Hurricane + Lightning Flood on the group first.','Blockade of Fire at their feet.','Daedric Prey on the biggest target, then Crystal Fragments.','Use the Atronach ultimate on big pulls. Keep Grothdarr/Whorl-type cleave sets for large groups.']],
+['callout','<b>Weaving:</b> light attack between every skill. This is the biggest DPS jump for new players.']
+]],
+['🛡️','Gear sets – what to chase','#A02EF7',[
+['h','Level 12–50 (cheap, craftable or drops)'],
+['list',['<b>Mother’s Sorrow</b> (Malabal Tor) – magicka.','<b>Law of Julianos</b> – craftable; good staff set.','<b>Willpower</b> – guild store jewelry/weapons.','Craft with <b>Divines</b> trait on armor, <b>Infused</b> on staff, <b>Arcane</b> on jewelry (check the Crafting tab).']],
+['h','160 CP (first real setup)'],
+['list',['Law of Julianos + Mother’s Sorrow + a <b>monster set</b>: <b>Ilambris</b> (Crypts of Hearts I) or <b>Grothdarr</b> (Vaults of Madness) or <b>Slimecraw</b> (Wayrest Sewers I vet).','Weights: roughly 5 Light, 1 Heavy, 1 Medium so Undaunted Mettle unlocks.']],
+['h','Endgame (what current guides use)'],
+['tiles',[['🧥','Armor','<b>Aegis Caller</b> (Unhallowed Grave) + <b>Slimecraw</b> head/shoulders; or Slivers of the Null Arca (Lucent Citadel).'],['💍','Jewelry','<b>Whorl of the Depths</b> / Aegis Caller / Shattered Paths Signet, Bloodthirsty, Spell Damage.'],['🗡️','Weapons','Daggers (Charged; Flame + Poison) + Infused staff (Perfected Crushing Wall) or Merciless Charge.'],['📿','Mythic','<b>Velothi Ur-Mage’s Amulet</b> (Antiquities leads, Necrom).']]],
+['callout','Mythic and trial sets need DLC/Chapter content. Order’s Wrath and similar sets: do not push crit damage above <b>125%</b>.']
+]],
+['📈','Passives & Champion Points','#2DC50E',[
+['tiles',[['⭐','Passives','All class lines, Destruction Staff, Light/Medium Armor, Fighters/Mages Guild, Undaunted, Racial, Alchemy.'],['📏','Stat targets (rough)','Max Magicka first, then Spell Damage and Crit. Aim about <b>1600–1800 Magicka Recovery</b> buffed. Crit damage cap <b>125%</b>.'],['🥊','Penetration','Your set + Lover/Taunt/Breaks. Ask your group about Breach buffs before swapping.'],['🧊','Resists','Do not ignore health: ~20–25k at 160 CP is a common floor for dungeons.']]],
+['h','Champion Points (priority order)'],
+['list',['<b>Warfare:</b> Deadly Aim, Fighting Finesse, Wrathful Strikes, Master-at-Arms, Precision, Piercing, Eldritch Insight, Elemental Expert, Thaumaturge.','<b>Fitness:</b> Boundless Vitality, Rejuvenation, Hero’s Vigor, Siphoning Spells, Ironclad, Fortified.','<b>Craft:</b> Steed’s Blessing, Treasure Hunter, Liquid Efficiency, Gilded Fingers (nice for a thief), Fortune’s Favor.']]
+]],
+['🧱','Dungeon DPS basics','#3A92FF',[
+['list',['Learn mechanics on <b>Normal</b>; go Veteran at ≈160 CP.','<b>Interrupt</b> with Crushing Shock / bash casters; <b>dodge-roll</b> red markers.','Stay on the target; do not out-pull the tank.','Use the <b>Group Finder</b> as DPS; queue times can be long.','Keep a Magicka potion and sustain food in your bar before every boss.']],
+['callout','Next step for you: do Undaunted Enclave pledges, grab Ilambris/Grothdarr/Slimecraw, then come back to this guide at level 50.']
+]]
+];
+R.sorc=()=>{ const row=(b)=>{ const t=b[0];
+  if(t==='callout') return `<div class="callout small" style="margin:.5rem 0">${b[1]}</div>`;
+  if(t==='h') return `<h4 style="margin:.7rem 0 .3rem">${b[1]}</h4>`;
+  if(t==='list') return `<ul class="plain">${b[1].map(x=>`<li>• ${x}</li>`).join('')}</ul>`;
+  if(t==='steps') return `<ol class="small" style="padding-left:1.3rem;margin:.3rem 0">${b[1].map(x=>`<li style="margin:.2rem 0">${x}</li>`).join('')}</ol>`;
+  if(t==='tiles') return `<div class="tiles">${b[1].map(([i,h,s])=>`<div class="tile"><span class="ti">${i}</span><div><b>${h}</b><span class="s">${s}</span></div></div>`).join('')}</div>`;
+  if(t==='skills') return `<div class="grid g2">${b[1].map(([n,a])=>`<div class="tile"><span class="ti">🎯</span><div><b>${n}</b>${a.map((x,i)=>`<div class="s">${i+1}. ${x}</div>`).join('')}</div></div>`).join('')}</div>`; return ''; };
+  return `<h2>🔮 Sorcerer DPS guide</h2><p class="lede">Nord · magicka sorcerer · thief/assassin · mortal. Tap a section to open it.</p>`+
+  SG.map(([ic,t,c,bl],i)=>`<details class="panel" style="margin:.5rem 0;border-left:6px solid ${c}" ${i===0?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:1.05rem">${ic} ${t}</summary>${bl.map(row).join('')}</details>`).join(''); };
+
 /* ---- Build guide ---- */
 R.build=()=>{ const d=DATA.build.filter(b=>chk(b.id)).length;
   return `<h2>🗡️ Thief’s build & guide</h2><p class="lede">Your guide as goals to tick off. It predates several big updates, so read the right-hand column before spending gold or points. ${d} of ${DATA.build.length} reached.</p>
@@ -1096,7 +1158,7 @@ R.craftmake=()=>`<h2>🔗 What crafts what</h2><p class="lede">Raw material to f
 /* ---- Quest guide ---- */
 const QG=window.QG={d:{},w:{},l:{},reg(slug,d){ QG.d[slug]=d; (QG.w[slug]||[]).splice(0).forEach(f=>f(true)); },
  load(slug,cb){ if(QG.d[slug]) return cb(true); (QG.w[slug]=QG.w[slug]||[]).push(cb); if(QG.l[slug]) return; QG.l[slug]=1; const s=document.createElement('script'); s.src='guides/'+slug+'.js'; s.onerror=()=>{ QG.l[slug]=0; (QG.w[slug]||[]).splice(0).forEach(f=>f(false)); }; document.head.appendChild(s); }};
-const QGROUPS=[["Guild stories", "🗡️", "#E0645A", [["db", "Dark Brotherhood", "Gold Coast – Voices in the Dark onward", 395], ["tg", "Thieves Guild", "Hew’s Bane – Partners in Crime onward", 469]]], ["Ebonheart Pact zones", "🏔️", "#3A92FF", [["bleakrock", "Bleakrock Isle", "Starter island", 122], ["balfoyen", "Bal Foyen", "Starter island", 57], ["stonefalls", "Stonefalls", "Davon’s Watch – includes Fighters and Mages Guild quests", 843], ["deshaan", "Deshaan", "Mournhold and the Telvanni", 776], ["shadowfen", "Shadowfen", "Stormhold, the Argonians", 817], ["eastmarch", "Eastmarch", "Windhelm and the Stormfist", 780], ["rift", "The Rift", "Riften – 5 Kari relics, free coffer at level 18", 892]]], ["Owned expansions", "📚", "#A02EF7", [["vvardenfell", "Vvardenfell", "Morrowind", 1274], ["skyrim", "Western Skyrim", "Greymoor – free", 1038], ["reach", "The Reach", "Markarth – free", 661], ["summerset", "Summerset", "Summerset Isles", 1461]]], ["Main story", "🌑", "#CCAA1A", [["coldharbour", "Coldharbour", "Main story and Coldharbour quests", 771]]], ["Optional owned zones", "✨", "#2DC50E", [["nelsweyr", "Northern Elsweyr", "Elsweyr chapter", 1076], ["selsweyr", "Southern Elsweyr", "Elsweyr chapter", 816], ["blackwood", "Blackwood", "Blackwood chapter", 949], ["highisle", "High Isle & Amenos", "High Isle chapter", 773], ["galen", "Galen & Y’ffelon", "High Isle chapter", 758], ["telvanni", "Telvanni Peninsula", "Necrom chapter", 1096]]]];
+const QGROUPS=[["Guild stories", "🗡️", "#E0645A", [["db", "Dark Brotherhood", "Gold Coast – Voices in the Dark onward", 395], ["tg", "Thieves Guild", "Hew’s Bane – Partners in Crime onward; Codex Caper at the end", 484]]], ["Ebonheart Pact zones", "🏔️", "#3A92FF", [["bleakrock", "Bleakrock Isle", "Starter island", 122], ["balfoyen", "Bal Foyen", "Starter island", 57], ["stonefalls", "Stonefalls", "Davon’s Watch – includes Fighters and Mages Guild quests", 843], ["deshaan", "Deshaan", "Mournhold and the Telvanni", 776], ["shadowfen", "Shadowfen", "Stormhold, the Argonians", 817], ["eastmarch", "Eastmarch", "Windhelm and the Stormfist", 780], ["rift", "The Rift", "Riften – 5 Kari relics, free coffer at level 18", 892]]], ["Owned expansions", "📚", "#A02EF7", [["vvardenfell", "Vvardenfell", "Morrowind", 1274], ["skyrim", "Western Skyrim", "Greymoor – free", 1038], ["reach", "The Reach", "Markarth – free", 661], ["summerset", "Summerset", "Summerset Isles", 1461]]], ["Main story", "🌑", "#CCAA1A", [["coldharbour", "Coldharbour", "Main story and Coldharbour quests", 771]]], ["Optional owned zones", "✨", "#2DC50E", [["nelsweyr", "Northern Elsweyr", "Elsweyr chapter", 1076], ["selsweyr", "Southern Elsweyr", "Elsweyr chapter", 816], ["blackwood", "Blackwood", "Blackwood chapter", 949], ["highisle", "High Isle & Amenos", "High Isle chapter", 773], ["galen", "Galen & Y’ffelon", "High Isle chapter", 758], ["telvanni", "Telvanni Peninsula", "Necrom chapter", 1096]]]];
 const QROUTE=[['stonefalls'],['db'],['tg'],[],['stonefalls','deshaan','shadowfen','eastmarch','rift'],['vvardenfell'],['skyrim','reach'],['summerset'],['coldharbour'],['nelsweyr','selsweyr','blackwood','highisle','galen','telvanni']];
 const QOPEN=new Set(), QAOPEN=new Set(), QGOPEN=new Set(['Guild stories']); let qgGoto=null;
 const qgKey=(slug,n)=>'qg:'+slug+':'+n;
