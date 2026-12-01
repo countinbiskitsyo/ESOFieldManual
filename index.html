@@ -335,8 +335,9 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '2.0.16';
+const VERSION = '2.0.17';
 const CHANGELOG = [
+ ['2.0.17','30 Nov 2026',['New Home base page (Zones & map → Home base): Mournhold picked as the town to live in – wayshrine, crafting, bank, guild traders, outlaws refuge, stable all close – with a comparison against Rimmen, Alinor, Abah’s Landing and Vivec City']],
  ['2.0.16','30 Nov 2026',['Full desktop click-through fixes: Dark Brotherhood count now shows 0/146 (your stop) even before the area is opened; the optional zones in the last route step now end with a “finished” marker']],
  ['2.0.15','30 Nov 2026',['Leveling and Quest guide merged: each My route step now holds its quests step by step in collapsible areas, with a red 🛑 STOP marker at the exact step where you stop (e.g. after turning in “A Lesson in Silence”); quests after the stop are tucked into an optional section. Quest guide tab removed (old links go to Leveling). Daggerfall Thieves Guild split into its own area']],
  ['2.0.14','30 Nov 2026',['Sorcerer guide: skills now listed as Skill line → Ability with morphs, a Destruction Staff AoE bar, why abilities may be missing at level 12 (skill-line rank unlocks, base names before morph at rank IV)']],
@@ -366,8 +367,8 @@ const CHANGELOG = [
  ['1.0','27 Nov 2026',['First web version: Zone guide, worth-it flags, themes, loot log, backups']]];
 const TRACKERS=['progress','log'];
 const VIEWS = ['home','leveling','zones','guilds','thieving','digs','buildtips','storage','crafting','traders','reference','progress','log','backup'];
-const ALIAS={quests:'leveling',route:'leveling',levelref:'leveling',map:'zones',zone:'zones',guildsx:'guilds',kari:'guilds',pickpocket:'thieving',values:'thieving',refuges:'thieving',sorc:'buildtips',build:'buildtips',tips:'buildtips',glyphs:'reference',icons:'reference',abilities:'reference',archive:'reference',daily:'progress',progressx:'progress',craftpro:'crafting',craftmats:'crafting',craftmake:'crafting'};
-const COMBO={leveling:[['route','My route'],['levelref','Leveling guide']],zones:[['map','World map'],['zone','Zone guide']],guilds:[['guildsx','Thief & Assassin'],['kari','Kari’s Hit List']],
+const ALIAS={homebase:'zones',quests:'leveling',route:'leveling',levelref:'leveling',map:'zones',zone:'zones',guildsx:'guilds',kari:'guilds',pickpocket:'thieving',values:'thieving',refuges:'thieving',sorc:'buildtips',build:'buildtips',tips:'buildtips',glyphs:'reference',icons:'reference',abilities:'reference',archive:'reference',daily:'progress',progressx:'progress',craftpro:'crafting',craftmats:'crafting',craftmake:'crafting'};
+const COMBO={leveling:[['route','My route'],['levelref','Leveling guide']],zones:[['map','World map'],['zone','Zone guide'],['homebase','Home base']],guilds:[['guildsx','Thief & Assassin'],['kari','Kari’s Hit List']],
  thieving:[['pickpocket','Pickpocketing'],['values','Loot values'],['refuges','Outlaws Refuges']],buildtips:[['sorc','Sorcerer DPS guide'],['build','Build guide'],['tips','Tips']],
  reference:[['glyphs','Glyph calculator'],['icons','Map icons'],['abilities','Abilities'],['archive','Archive']],progress:[['progressx','Progress'],['daily','Daily routine']],
  crafting:[['craftpro','Professions'],['craftmats','Materials'],['craftmake','What crafts what']]};
@@ -1214,6 +1215,31 @@ function qgWire(app){
     else if(b.dataset.qjump!==undefined){ const nx=qgNext(slug,D); if(!nx) return; QOPEN.add(slug+':'+nx[0]); qgPaint(a); const li=a.querySelector('li[data-n="'+nx[1]+'"]'); if(li){ li.scrollIntoView({block:'center'}); li.classList.add('qhere'); setTimeout(()=>li.classList.remove('qhere'),2500); } } }); }
 
 
+/* ---- Home base ---- */
+const HB=[
+['🏛️','Mournhold – Deshaan (Ebonheart Pact)','Wayshrine at the southeast gate. Everything below is inside the walls.',[
+ ['⛩️','Wayshrine','Mournhold Wayshrine, by the southeast gate – you arrive right beside the Plaza of the Gods.'],
+ ['🔨','Crafting stations','Artisans Craftworks, Plaza of the Gods: smithy with the crafting stations. The alchemy shop (with a dye station) and the enchanting shop (The Kind Enchanter) are in the same plaza.'],
+ ['🏦','Bank','City Center Bank of Mournhold, Banking District (centre of town).'],
+ ['🛒','Guild traders','Mourner’s Market, Plaza of the Gods – guild kiosks, seven trader stalls, in the same plaza as the crafting.'],
+ ['🗝️','Outlaws Refuge','Mournhold Outlaws Refuge, beneath the city: fence, launder, your thief hub.'],
+ ['🐴','Stable master','Girvu Stables – buy mount training here.'],
+ ['⚔️','Fighters + Mages Guild','Guild Plaza, southwest of the city.'],
+ ['🧺','Merchants','Royal Bazaar (west) for general goods; Hlaalu Alchemical Goods and Mournhold Home Adornments for supplies and furnishings.']]]];
+const HBROW=[['Wayshrine',1,1,1,1,1],['Bank',1,1,1,1,1],['Crafting stations',1,2,0,2,0],['Guild traders',1,1,1,1,1],['Outlaws Refuge',1,1,1,0,1],['Stable master',1,1,1,1,0],['Fighters + Mages Guild',1,1,1,1,0],['Thieves Guild hub (Thieves Den)',0,0,0,1,0]];
+const HBCOL=['Mournhold','Rimmen','Alinor','Abah’s Landing','Vivec City'];
+R.homebase=()=>{ const [ic,t,sub,items]=HB[0]; const sym=v=>v===1?'<span style="color:var(--ok);font-weight:800">✔</span>':v===2?'<span title="Some stations present – not every type is confirmed" style="color:var(--brass);font-weight:800">◐</span>':'<span class="muted">✘</span>';
+ return `<h2>🏡 Home base</h2><p class="lede">One town to teleport back to: crafting, bank, traders, refuge and stable all close together.</p>
+ <div class="panel section keepticks" style="border-left:6px solid var(--g-thief)"><div class="row" style="justify-content:space-between"><h3>${ic} My pick: ${esc(t)}</h3><span class="chip worth">Best all-rounder</span></div><p class="small muted">${esc(sub)}</p>
+ <div class="tiles">${items.map(([i,h,s])=>`<div class="tile"><span class="ti">${i}</span><div><b>${h}</b><span class="s">${s}</span></div><label class="small" style="margin-left:auto">${cb('hb-'+h.replace(/\W+/g,''),h)} found</label></div>`).join('')}</div></div>
+ <div class="callout small section">🗝️ <b>Thieves Guild stuff:</b> fencing and laundering happen at the Outlaws Refuge, so Mournhold covers it. The Thieves Guild headquarters (Thieves Den, heists, Kari’s Hit List) is Abah’s Landing in Hew’s Bane – a place to visit, not live. 🔨 <b>Set stations</b> are not in town: Deshaan has three set-station sites – Avayan’s Farm, Berezan’s Mine and Lake Hlaalu Retreat – check in game which set each one makes. Rimmen’s Masterworks (Vastarie’s Tutelage) is only for Rimmen.</div>
+ <h3 class="section">How the other towns compare</h3><div class="tablewrap"><table><thead><tr><th>Service</th>${HBCOL.map(c=>`<th class="c">${c}</th>`).join('')}</tr></thead><tbody>${HBROW.map(r=>`<tr><td><b>${r[0]}</b></td>${r.slice(1).map(v=>`<td class="c">${sym(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="tiles section"><div class="tile"><span class="ti">🥈</span><div><b>Rimmen (Northern Elsweyr)</b><span class="s">Runner-up: bank, guild hall, traders, stable and refuge are all compact. Crafting is five stalls in the Artisans District (smith, wood, cloth, alchemy, food) – jewelry and enchanting were not confirmed. Elsweyr is a free zone for you.</span></div></div>
+ <div class="tile"><span class="ti">🏛️</span><div><b>Alinor (Summerset)</b><span class="s">Bank, traders, stable, guilds and refuge present, but the crafting stations are not documented – I could not confirm them.</span></div></div>
+ <div class="tile"><span class="ti">🗝️</span><div><b>Abah’s Landing (Hew’s Bane)</b><span class="s">Has the Thieves Den, bank, traders, stable and guilds. No outlaws refuge, and only a smithy/outfit station and glyph shop listed.</span></div></div>
+ <div class="tile"><span class="ti">🌊</span><div><b>Vivec City (Vvardenfell)</b><span class="s">Bank, guild kiosks and refuge, but no crafting stations or guild halls listed and the stable sits outside the city.</span></div></div></div>
+ <div class="callout small section">⚠️ <b>How sure am I?</b> Based on the UESP city pages. Station <i>types</i> are not always listed there, and I could not check walking distances in game. A ✘ may mean “not listed”. Tell me if something is missing when you visit and I will correct it.</div>
+ <div class="callout small section">🧭 <b>First visit:</b> unlock the Mournhold wayshrine by walking in once (it is Deshaan’s main city – you reach it in Step 5 of My route), find the refuge entrance beneath the city, then tick the boxes above.</div>`; };
 /* ---- Map icons ---- */
 R.icons=()=>`<h2>🗺️ Map icon legend</h2><p class="lede">The ${DATA.icons.length} icons from your saved TESO Wiki page (2014). Newer icons like Outlaws Refuges and houses aren’t on it.</p>
   <div class="icons">${DATA.icons.map(i=>`<div class="icon" style="grid-template-columns:48px 1fr"><span class="tile"><img src="${i.img}" alt=""></span><span><b>${esc(i.name)}</b><br><span class="small muted">${esc(i.meaning)}</span></span></div>`).join('')}</div>`;
