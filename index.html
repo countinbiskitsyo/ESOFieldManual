@@ -335,8 +335,9 @@ footer{ max-width:1240px; margin:0 auto; padding:0 1rem 2rem; color:var(--muted)
 "use strict";
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const KEY = 'esoFieldManual:v1';
-const VERSION = '2.0.17';
+const VERSION = '2.0.18';
 const CHANGELOG = [
+ ['2.0.18','3 Dec 2026',['Traders tab now has a Bargain guide (from your Trading & Bargain Hunter’s Guide PDF): 4-step cheapest-price workflow, quick gold while leveling, where to find cheap recipes/mats (4 tiers), 5 essential Windows add-ons with install ticks, and gear/loot rules. Guild trader list is the second section']],
  ['2.0.17','30 Nov 2026',['New Home base page (Zones & map → Home base): Mournhold picked as the town to live in – wayshrine, crafting, bank, guild traders, outlaws refuge, stable all close – with a comparison against Rimmen, Alinor, Abah’s Landing and Vivec City']],
  ['2.0.16','30 Nov 2026',['Full desktop click-through fixes: Dark Brotherhood count now shows 0/146 (your stop) even before the area is opened; the optional zones in the last route step now end with a “finished” marker']],
  ['2.0.15','30 Nov 2026',['Leveling and Quest guide merged: each My route step now holds its quests step by step in collapsible areas, with a red 🛑 STOP marker at the exact step where you stop (e.g. after turning in “A Lesson in Silence”); quests after the stop are tucked into an optional section. Quest guide tab removed (old links go to Leveling). Daggerfall Thieves Guild split into its own area']],
@@ -367,11 +368,11 @@ const CHANGELOG = [
  ['1.0','27 Nov 2026',['First web version: Zone guide, worth-it flags, themes, loot log, backups']]];
 const TRACKERS=['progress','log'];
 const VIEWS = ['home','leveling','zones','guilds','thieving','digs','buildtips','storage','crafting','traders','reference','progress','log','backup'];
-const ALIAS={homebase:'zones',quests:'leveling',route:'leveling',levelref:'leveling',map:'zones',zone:'zones',guildsx:'guilds',kari:'guilds',pickpocket:'thieving',values:'thieving',refuges:'thieving',sorc:'buildtips',build:'buildtips',tips:'buildtips',glyphs:'reference',icons:'reference',abilities:'reference',archive:'reference',daily:'progress',progressx:'progress',craftpro:'crafting',craftmats:'crafting',craftmake:'crafting'};
+const ALIAS={bargain:'traders',tradelist:'traders',homebase:'zones',quests:'leveling',route:'leveling',levelref:'leveling',map:'zones',zone:'zones',guildsx:'guilds',kari:'guilds',pickpocket:'thieving',values:'thieving',refuges:'thieving',sorc:'buildtips',build:'buildtips',tips:'buildtips',glyphs:'reference',icons:'reference',abilities:'reference',archive:'reference',daily:'progress',progressx:'progress',craftpro:'crafting',craftmats:'crafting',craftmake:'crafting'};
 const COMBO={leveling:[['route','My route'],['levelref','Leveling guide']],zones:[['map','World map'],['zone','Zone guide'],['homebase','Home base']],guilds:[['guildsx','Thief & Assassin'],['kari','Kari’s Hit List']],
  thieving:[['pickpocket','Pickpocketing'],['values','Loot values'],['refuges','Outlaws Refuges']],buildtips:[['sorc','Sorcerer DPS guide'],['build','Build guide'],['tips','Tips']],
  reference:[['glyphs','Glyph calculator'],['icons','Map icons'],['abilities','Abilities'],['archive','Archive']],progress:[['progressx','Progress'],['daily','Daily routine']],
- crafting:[['craftpro','Professions'],['craftmats','Materials'],['craftmake','What crafts what']]};
+ crafting:[['craftpro','Professions'],['craftmats','Materials'],['craftmake','What crafts what']],traders:[['bargain','Bargain guide'],['tradelist','Guild traders']]};
 let pendingSub=null;
 
 /* ---------------- State ---------------- */
@@ -966,11 +967,11 @@ R.build=()=>{ const d=DATA.build.filter(b=>chk(b.id)).length;
 
 /* ---- Traders ---- */
 let trF={zone:'',q:'',hub:false};
-R.traders=()=>`<h2>🏪 Guild traders</h2><p class="lede">${DATA.traders.length} trader NPCs. Which guild rents each stall changes weekly; big hubs (5+ traders) are the most efficient shopping stops. Tick the ones you’ve browsed and keep price notes.</p>
+R.tradelist=()=>`<h2>🏪 Guild traders</h2><p class="lede">${DATA.traders.length} trader NPCs. Which guild rents each stall changes weekly; big hubs (5+ traders) are the most efficient shopping stops. Tick the ones you’ve browsed and keep price notes.</p>
   <div class="controls"><label>Zone<select id="tz"><option value="">All zones</option>${zoneOptions(trF.zone)}</select></label><label>Search<input type="search" id="tq" value="${esc(trF.q)}" placeholder="trader, stall or town"></label>
    <label class="row" style="flex-direction:row;align-items:center;color:var(--ink)"><input type="checkbox" id="th" ${trF.hub?'checked':''}> Hubs only</label></div>
   <p class="small muted" id="trcount"></p><div class="tablewrap"><table><thead><tr><th class="c tick">Browsed</th><th>Zone</th><th>Settlement</th><th>Stall</th><th>Trader</th><th>Type</th><th>My notes</th></tr></thead><tbody id="trbody"></tbody></table></div>`;
-A.traders=app=>{ const upd=()=>{ const q=trF.q.toLowerCase();
+A.tradelist=app=>{ const upd=()=>{ const q=trF.q.toLowerCase();
    const rs=DATA.traders.filter(t=>(!trF.zone||t.zone===trF.zone)&&(!trF.hub||/hub/i.test(t.kind))&&(!q||(t.npc+' '+t.store+' '+t.settle+' '+t.zone).toLowerCase().includes(q)));
    $('#trbody',app).innerHTML=rs.map(t=>`<tr class="${chk(t.id)?'done':''} ${/hub/i.test(t.kind)?'rt-hub':/Refuge/.test(t.kind)?'rt-ref':''}"><td class="c tick">${cb(t.id,'Browsed '+t.npc)}</td><td>${alChip(t.zone)}</td><td>${esc(t.settle)}</td><td class="small">${esc(t.store)}</td><td class="strike"><b>${esc(t.npc)}</b></td>
      <td><span class="chip ${/hub/i.test(t.kind)?'worth':/Refuge/.test(t.kind)?'al ep':'src'}">${esc(t.kind)}</span></td><td><input type="text" data-note="${esc(t.id)}" value="${esc(S.notes[t.id]||'')}" placeholder="—" aria-label="Notes for ${esc(t.npc)}"></td></tr>`).join('')||`<tr><td colspan="7" class="empty">No traders match.</td></tr>`;
@@ -1214,6 +1215,51 @@ function qgWire(app){
     else if(b.dataset.qall!==undefined||b.dataset.qnone!==undefined){ const gi=+(b.dataset.qall??b.dataset.qnone), on=b.dataset.qall!==undefined; for(let si=0;si<D.g[gi][1].length;si++){ const k=qgKey(slug,D.o[gi]+si); if(on) S.checks[k]=true; else delete S.checks[k]; } save(); qgPaint(a); }
     else if(b.dataset.qjump!==undefined){ const nx=qgNext(slug,D); if(!nx) return; QOPEN.add(slug+':'+nx[0]); qgPaint(a); const li=a.querySelector('li[data-n="'+nx[1]+'"]'); if(li){ li.scrollIntoView({block:'center'}); li.classList.add('qhere'); setTimeout(()=>li.classList.remove('qhere'),2500); } } }); }
 
+
+/* ---- Bargain guide ---- */
+const BG=[
+['🔍','Find the cheapest price – 4 steps','#3A92FF',true,[
+ ['steps',[['🌐','Check live deals outside the game first','Before paying for a teleport, open <b>us.tamrieltradecentre.com</b> (PC → NA or EU). Search the exact recipe, motif or material, sort by <b>Price (lowest first)</b>. Check <b>Last Seen</b> – prefer listings from the last 1–6 hours. Note the top 2–3 cheapest <b>zone and trader names</b>.'],
+  ['🚀','Travel to the trader’s zone for free','Press <b>G</b> (Guilds) or <b>O</b> (Friends). Find any online player in your target zone, right-click → <b>Travel to Player</b>: you land at the nearest wayshrine for no gold. Joining 2–3 big social/trading guilds gives you hundreds of free teleport anchors.'],
+  ['🛒','Filter at the kiosk and compare unit prices','Open the guild trader, type the item name, press <b>R</b> to search. Always sort by <b>Unit Price</b> (not total stack price) so single items are not buried behind 200-stacks. For recipes and motifs turn on <b>Unknown Only</b> so you never buy a duplicate.'],
+  ['✅','Verify against add-on averages before you buy','Hover the listing and read the TTC / Master Merchant / Arkadius tooltip. Compare the asking price with the <b>Suggested Price</b> and <b>Average Sale Price</b>; buy only at or below the suggested range. If it is gone, check the 4–6 neighbouring traders in the same plaza before porting to a backup zone.']]]
+]],
+['💰','Quick gold while leveling','#2DC50E',false,[
+ ['tiles',[['📜','Daily crafting writs','Get certified in all 7 crafting lines in your alliance starting city (<b>Davon’s Watch</b> for you; Daggerfall and Vulkhel Guard for other alliances). Takes ~3 minutes, pays steady gold and drops <b>Gold upgrade tempers</b> (Dreugh Wax, Tempering Alloy, Rosin) and Master Writs.'],
+  ['⛏️','Harvest every node','Raw materials sell for far more than refined ones – players buy raw stacks to extract tempers. Grab every ore, wood, cloth and rune node while questing. Top alchemy herbs: <b>Corn Flower, Columbine, Lady’s Smock, Namira’s Rot</b>.'],
+  ['🗝️','Fence stolen treasures','Steal <b>green (100g)</b> and <b>blue (250g)</b> treasures from urns, desks and safeboxes in towns. Destroy white 40g junk to save your daily fence limit, then launder or sell the good stuff at any <b>Outlaws Refuge</b> fence – instant, risk-free gold.'],
+  ['🏷️','Check prices on overland drops','Even below max gear level, some overland weapons/jewelry and rare furnishing plans or motifs sell for thousands. Check your tooltip price before you deconstruct purple drops, rare recipes or treasure-map loot.'],
+  ['🤝','Join a free trading guild','Use the in-game <b>Guild Finder</b> (Trading category) to join a casual guild with <b>0g weekly dues</b>. List raw mats, alchemy flowers and duplicate green/blue recipes slightly under the TTC Suggested Price for fast sales.'],
+  ['🗺️','Sell survey reports and treasure maps','If you do not want to hunt Treasure Maps, sell them on a guild trader. <b>Crafting Surveys</b> (from daily writs): run them yourself – each survey gives 6 dense raw-material nodes in one spot.']]]
+]],
+['📍','Where to find cheap recipes & materials','#E0645A',false,[
+ ['tiers',[['🥇','1 · Best deals','Outlaws Refuges & wilderness traders','Look for the trident/pitchfork sewer and trapdoor icons inside major cities (2 entrances per city), <b>Abah’s Landing</b> (Hew’s Bane), or standalone kiosks beside remote road wayshrines.','Cheapest green/blue recipes, motifs and raw mats. Low foot traffic makes casual guilds price 20–40% under capital cities.','var(--ok)'],
+  ['🥈','2 · Hidden gems','Secondary alliance cities','<b>Stormhaven</b> (Wayrest docks), <b>Riften, Windhelm, Marbruk, Rawl’kha, Daggerfall, Davon’s Watch, Vulkhel Guard</b>.','Deep inventory and competitive prices without “capital city markup” on everyday mats.','var(--brass)'],
+  ['🥉','3 · Fixed price','NPC chefs, brewers & guild stores','Inside city taverns/inns (Chefs &amp; Brewers) and inside Mages / Fighters / Undaunted guild halls (Guild Merchants).','Instant low-level Provisioning recipes (90g–270g) for daily writs, plus basic racial style stones (<b>15g each</b> – never overpay for these).','var(--accent)'],
+  ['🪟','4 · Window shop','Major capital hubs','<b>Mournhold</b> (Deshaan), <b>Elden Root</b> (Grahtwood), <b>Vivec City</b> (Vvardenfell), <b>Belkarth</b> (Craglorn).','Biggest selection of rare gold plans and endgame gear – but the highest prices. Buy here only after checking TTC. (Mournhold is still your <a href="#homebase">Home base</a> for services.)','var(--danger)']]]
+]],
+['🧩','Essential Windows PC add-ons','#A02EF7',false,[
+ ['note','Install them through <b>Minion</b> (<b>minion.mmoui.com</b>) to see live prices and filter guild stores instantly in game. Tick each one when installed.'],
+ ['addons',[['tamriel-trade-centre','Tamriel Trade Centre (TTC)','Live listing prices across all Tamriel guild traders in your item tooltips. Keep the small TTC client running in the Windows system tray while you play.'],
+  ['master-merchant','Master Merchant (MM) or Arkadius’ Trade Tools','Tracks actual completed sales from your trading guilds, so you know what items truly sell for – not just unsold listing prices.'],
+  ['awesome-guild-store','AwesomeGuildStore','Replaces the clunky default trader UI: instant text search, unit-price sorting, quality filters and “Hide Known Recipes/Motifs”.'],
+  ['dolgubon-writ-crafter','Dolgubon’s Lazy Writ Crafter','Crafts and turns in your daily writs in seconds whenever you walk up to a crafting station.'],
+  ['harvestmap','HarvestMap','Marks exact spawns for ore, wood, alchemy flowers and treasure chests on your map and compass – effortless raw-mat farming while questing.']]]
+]],
+['📏','Lower-level gear & loot rules','#CCAA1A',false,[
+ ['rules',[['1','Never buy expensive gear before CP 160','You out-level weapons and armor every few hours. Gear stops scaling at <b>level 50 / CP 160</b>. Wear free quest rewards and dungeon drops until then, and never spend gold on upgrade tempers for sub-CP 160 gear.'],
+  ['2','Smart loot triage: Research → Sell → Deconstruct','<b>1st – research traits immediately:</b> any piece with a magnifying-glass icon (especially Training, Divines, Sharpened, Infused) goes straight into Crafting Research.<br><b>2nd – sell Ornate and junk to NPCs:</b> gear with the Ornate trait (bag-of-gold icon) and white vendor trash go to any NPC merchant for pure gold.<br><b>3rd – deconstruct everything else:</b> all remaining white, green, blue and purple gear (especially Intricate) at a crafting table for free Inspiration XP and materials.'],
+  ['3','Upgrade bag space & mount capacity early','Spend your first few thousand gold on cheap bag slots at <b>Pack Merchants</b> (cities) and visit a <b>Stable Master</b> daily (250g/day) to raise mount carry capacity by up to +60 slots.']]]
+]]];
+R.bargain=()=>{ const blk=b=>{ const t=b[0], d=b[1];
+ if(t==='note') return `<p class="small" style="margin:.4rem 0">${d}</p>`;
+ if(t==='steps') return `<div class="chain">${d.map(([i,h,s],n)=>`<div class="tile"><span class="ti">${i}</span><div><b>${n+1}. ${h}</b><span class="s">${s}</span></div></div>`).join('')}</div>`;
+ if(t==='tiles') return `<div class="tiles">${d.map(([i,h,s])=>`<div class="tile"><span class="ti">${i}</span><div><b>${h}</b><span class="s">${s}</span></div></div>`).join('')}</div>`;
+ if(t==='tiers') return `<div class="tiles">${d.map(([i,n,h,w,s,c])=>`<div class="tile" style="border-left:5px solid ${c}"><span class="ti">${i}</span><div><b>${n} – ${h}</b><span class="s"><b>Where:</b> ${w}</span><span class="s"><b>Best for:</b> ${s}</span></div></div>`).join('')}</div>`;
+ if(t==='addons') return `<div class="tiles keepticks">${d.map(([id,h,s])=>`<div class="tile"><span class="ti">🧩</span><div><b>${h}</b><span class="s">${s}</span></div><label class="small" style="margin-left:auto">${cb('addon-'+id,h)} installed</label></div>`).join('')}</div>`;
+ if(t==='rules') return `<div class="tiles">${d.map(([n,h,s])=>`<div class="tile"><span class="ti">${n}</span><div><b>Rule ${n}: ${h}</b><span class="s">${s}</span></div></div>`).join('')}</div>`; return ''; };
+ return `<h2>🧾 Bargain hunter’s guide</h2><p class="lede">How to find the cheapest recipes, materials and gear, plus early gold-making. Tap a section to open it.</p>`+
+ BG.map(([ic,t,c,o,bl])=>`<details class="panel" style="margin:.5rem 0;border-left:6px solid ${c}" ${o?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:1.05rem">${ic} ${t}</summary>${bl.map(blk).join('')}</details>`).join(''); };
 
 /* ---- Home base ---- */
 const HB=[
